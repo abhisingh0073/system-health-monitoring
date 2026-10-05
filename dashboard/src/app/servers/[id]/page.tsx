@@ -6,6 +6,7 @@ import type { Server } from "@/types/server";
 import type { Service } from "@/types/service";
 import { notFound } from "next/navigation";
 import LiveServerDetail from "@/components/LiveServerDetail";
+import AgentUpdateButton from "@/components/AgentUpdateButton";
 
 
 
@@ -43,18 +44,24 @@ export default async function ServerDetailPage({params,}: {
 
   const { server, metrics, services } = data;
   // const latestMetric = metrics[0] || null;
+  
 
   return (
     <div className="space-y-6">
-      {/* Back link */}
+      <div className="flex justify-between">
+        {/* Back link */}
+  
+        <Link
+          href="/servers"
+          className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+        >
+          <ArrowLeft size={12} />
+          Back to Servers
+        </Link>
 
-      <Link
-        href="/servers"
-        className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-      >
-        <ArrowLeft size={12} />
-        Back to Servers
-      </Link>
+        <AgentUpdateButton serverId={id} />
+
+      </div>
 
       <LiveServerDetail
         server={server}

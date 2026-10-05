@@ -8,11 +8,13 @@ import { getDiskUsage } from "./collectors/disk/disk";
 import { getHostname } from "./collectors/hostnames/hostname";
 import { getMemoryUsage } from "./collectors/memory/memory";
 import { getUptime } from "./collectors/uptime/uptime";
-// import { connectServer, sendMetrics, sendServices } from "./services/api-client";
-import { connectServer, sendMetrics, sendServices } from "./services/api-client";
+import { connectServer, getPendingCommand, markCommandCompleted, sendMetrics, sendServices } from "./services/api-client";
 import { getNetworkUsage } from "./collectors/network/network";
 import { getServicesStatus } from "./collectors/services/services";
 import { loadCredentials, saveCredentials } from "./services/credentials.service";
+
+import { AGENT_VERSION } from "./config/version";
+import { handleCommand } from "./services/command.service";
 
 
 
@@ -39,7 +41,7 @@ async function collectAndSendMetrics(serverId: string, agentToken: string){
         
         console.log(snapshot);
 
-        await sendMetrics(
+        const response = await sendMetrics(
             agentToken,
             cpuUsage,
             memoryUsage,
@@ -47,11 +49,14 @@ async function collectAndSendMetrics(serverId: string, agentToken: string){
             uptimeSeconds,
             networkIn,
             networkOut,
+            AGENT_VERSION
         )
 
         await sendServices(agentToken, snapshot.services);
 
         console.log("Metrics sent successfully");
+
+        return response.command;
 
     } catch (error) {
         // console.error("failsed to send metrics:", error);
@@ -70,6 +75,9 @@ async function collectAndSendMetrics(serverId: string, agentToken: string){
 
 
 
+
+
+
 async function startAgent(){
 
     const metricsInterval = Number(process.env.METRIC_INTERVAL_SECONDS || 30) * 1000;
@@ -83,11 +91,12 @@ async function startAgent(){
             console.log("Existing server credentials found");
 
             await metricsLoop(credentials.serverId, metricsInterval, credentials.agentToken);
-
             return;
         }
 
         
+
+
         const token = process.env.ENROLLMENT_TOKEN;
     
         if(!token){
@@ -110,11 +119,12 @@ async function startAgent(){
             hostname,
             ipAddress,
             os.platform(),
-            "5.0.0"
+            AGENT_VERSION,
         );
 
         ///// SAVING CREDENTIALS LOCALLY IN JASON FILE ///////
         await saveCredentials({serverId, agentToken});
+        
 
         console.log("Agent enrolled successfully with server");
 
@@ -139,13 +149,72 @@ async function startAgent(){
 
 async function metricsLoop(serverId: string, interval: number, agentToken: string) {
     while (true) {
-        await collectAndSendMetrics(serverId, agentToken);
+        const command = await collectAndSendMetrics(serverId, agentToken);
+
+        if(command){
+            await handleCommand(command, agentToken);
+        }
 
         await new Promise((resolve) =>
             setTimeout(resolve, interval)
         );
     }
 }
+
+
+
+
+// async function checkCommands(agentToken: string) {
+//     try {
+//         const command = await getPendingCommand(agentToken);
+
+//         if (!command) {
+//             return;
+//         }
+
+//         console.log(
+//             `[Command] Received ${command.type}`
+//         );
+
+//         if (command.type === "UPDATE_AGENT") {
+
+//             console.log(
+//                 `[Command] Update requested: ${command.targetVersion}`
+//             );
+
+//             /*
+//              * TEMPORARY:
+//              * Do not actually update yet.
+//              */
+//             console.log( `[Command] Update execution will happen here` );
+
+
+//             await markCommandCompleted(agentToken, command.id );
+
+//             console.log(
+//                 `[Command] Command ${command.id} completed`
+//             );
+//         }
+
+//     } catch (error) {
+
+//         if (axios.isAxiosError(error)) {
+//             console.error(
+//                 `[Command] Failed: ${
+//                     error.response?.status
+//                 } - ${
+//                     error.response?.data?.message ||
+//                     error.message
+//                 }`
+//             );
+//         } else {
+//             console.error(
+//                 "[Command] Unexpected error:",
+//                 error
+//             );
+//         }
+//     }
+// }
 
 
 startAgent();

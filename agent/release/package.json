@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "nodemon --watch src --ext ts,json --exec ts-node src/main.ts",
-    "start": "ts-node src/main.ts"
+    "start": "node dist/main.js"
   },
   "keywords": [],
   "author": "",

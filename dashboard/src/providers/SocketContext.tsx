@@ -1,5 +1,6 @@
 "use client";
 
+import { AgentUpdateEvent } from "@/types/agent";
 import { Alert } from "@/types/alert";
 import { ServerOfflineData } from "@/types/server";
 import { ServiceStatus } from "@/types/service";
@@ -33,6 +34,7 @@ export type SocketContextType = {
   offlineServers: Record<string, ServerOfflineData>;
   metricsHistoryByServer: Record<string, Metrics[]>;
   alerts: Alert[];
+  agentUpdateStatus: Record<string, AgentUpdateEvent>;
 };
 
 export const SocketContext = createContext<SocketContextType>({
@@ -41,6 +43,7 @@ export const SocketContext = createContext<SocketContextType>({
   offlineServers: {},
   metricsHistoryByServer: {},
   alerts: [],
+  agentUpdateStatus: {},
 });
 
 export function useSocketData() {

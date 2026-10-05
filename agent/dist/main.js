@@ -12,11 +12,12 @@ const disk_1 = require("./collectors/disk/disk");
 const hostname_1 = require("./collectors/hostnames/hostname");
 const memory_1 = require("./collectors/memory/memory");
 const uptime_1 = require("./collectors/uptime/uptime");
-// import { connectServer, sendMetrics, sendServices } from "./services/api-client";
 const api_client_1 = require("./services/api-client");
 const network_1 = require("./collectors/network/network");
 const services_1 = require("./collectors/services/services");
 const credentials_service_1 = require("./services/credentials.service");
+const version_1 = require("./config/version");
+const command_service_1 = require("./services/command.service");
 async function collectAndSendMetrics(serverId, agentToken) {
     try {
         const cpuUsage = await (0, cpu_1.getCPUUsage)();
@@ -35,9 +36,10 @@ async function collectAndSendMetrics(serverId, agentToken) {
             services,
         };
         console.log(snapshot);
-        await (0, api_client_1.sendMetrics)(agentToken, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut);
+        const response = await (0, api_client_1.sendMetrics)(agentToken, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, version_1.AGENT_VERSION);
         await (0, api_client_1.sendServices)(agentToken, snapshot.services);
         console.log("Metrics sent successfully");
+        return response.command;
     }
     catch (error) {
         // console.error("failsed to send metrics:", error);
@@ -69,7 +71,7 @@ async function startAgent() {
             .find((net) => net &&
             net.family === "IPv4" &&
             !net.internal)?.address || "127.0.0.1";
-        const { serverId, agentToken } = await (0, api_client_1.connectServer)(token, hostname, ipAddress, os_1.default.platform(), "5.0.0");
+        const { serverId, agentToken } = await (0, api_client_1.connectServer)(token, hostname, ipAddress, os_1.default.platform(), version_1.AGENT_VERSION);
         ///// SAVING CREDENTIALS LOCALLY IN JASON FILE ///////
         await (0, credentials_service_1.saveCredentials)({ serverId, agentToken });
         console.log("Agent enrolled successfully with server");
@@ -87,8 +89,52 @@ async function startAgent() {
 }
 async function metricsLoop(serverId, interval, agentToken) {
     while (true) {
-        await collectAndSendMetrics(serverId, agentToken);
+        const command = await collectAndSendMetrics(serverId, agentToken);
+        if (command) {
+            await (0, command_service_1.handleCommand)(command, agentToken);
+        }
         await new Promise((resolve) => setTimeout(resolve, interval));
     }
 }
+// async function checkCommands(agentToken: string) {
+//     try {
+//         const command = await getPendingCommand(agentToken);
+//         if (!command) {
+//             return;
+//         }
+//         console.log(
+//             `[Command] Received ${command.type}`
+//         );
+//         if (command.type === "UPDATE_AGENT") {
+//             console.log(
+//                 `[Command] Update requested: ${command.targetVersion}`
+//             );
+//             /*
+//              * TEMPORARY:
+//              * Do not actually update yet.
+//              */
+//             console.log( `[Command] Update execution will happen here` );
+//             await markCommandCompleted(agentToken, command.id );
+//             console.log(
+//                 `[Command] Command ${command.id} completed`
+//             );
+//         }
+//     } catch (error) {
+//         if (axios.isAxiosError(error)) {
+//             console.error(
+//                 `[Command] Failed: ${
+//                     error.response?.status
+//                 } - ${
+//                     error.response?.data?.message ||
+//                     error.message
+//                 }`
+//             );
+//         } else {
+//             console.error(
+//                 "[Command] Unexpected error:",
+//                 error
+//             );
+//         }
+//     }
+// }
 startAgent();

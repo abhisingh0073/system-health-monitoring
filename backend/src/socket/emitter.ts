@@ -20,3 +20,8 @@ export function emitAlertCreated(alert: unknown, userId:string){
 export function emitAlertResolved(alert: unknown, userId:string){
     getIO().to(`user:${userId}`).emit(SOCKET_EVENTS.ALERT_RESOLVED, alert);
 }
+
+
+export function emitAgentUpdateEvent(data: unknown,  userId: string){
+    getIO().to(`user:${userId}`).emit(SOCKET_EVENTS.AGENT_UPDATE, data);
+}

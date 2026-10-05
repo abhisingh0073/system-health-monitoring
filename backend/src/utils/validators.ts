@@ -23,6 +23,8 @@ export const PostMetricsSchema = z.object({
   networkIn: z.number().nonnegative(),
 
   networkOut: z.number().nonnegative(),
+
+  agentVersion: z.string(),
 })
 
 

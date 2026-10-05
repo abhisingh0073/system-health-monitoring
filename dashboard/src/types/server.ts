@@ -13,6 +13,7 @@ export interface Server {
   os_name: string;
   status: ServerStatus;
   cpu_usage: number | null;
+  agent_version: string;
   memory_usage: number | null;
   disk_usage: number | null;
   last_seen: string;

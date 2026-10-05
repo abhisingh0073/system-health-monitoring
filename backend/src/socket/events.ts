@@ -10,4 +10,6 @@ export const SOCKET_EVENTS = {
   ALERT_CREATED: "alertCreated",
 
   ALERT_RESOLVED: "alertResolved",
+
+  AGENT_UPDATE: "agentUpdateStatus",
 } as const;

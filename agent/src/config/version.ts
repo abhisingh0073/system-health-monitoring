@@ -1,0 +1,1 @@
+export const AGENT_VERSION = "5.0.4";

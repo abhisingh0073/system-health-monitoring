@@ -13,6 +13,8 @@ import { initializeSocket } from "./socket/socket";
 import authRouter from "./routes/auth.route";
 import enrollmentRouter from "./routes/enrollmentRouter";
 import alertRouter from "./routes/alert.route";
+import path from "path";
+import agentRouter from "./routes/agent.route";
 
 dotenv.config();
 
@@ -35,12 +37,15 @@ const PORT = process.env.PORT || 3456;
 
 
 // APIs
+app.use("/downloads", express.static(path.join(process.cwd(), "downloads")));
+
 app.use("/api/servers", serverRouter);
 app.use("/api/metrics", metricsRouter);
 app.use("/api/services", servicesRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/enrollment", enrollmentRouter);
 app.use("/api/alerts", alertRouter);
+app.use("/api/agent", agentRouter)
 
 
 

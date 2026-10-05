@@ -6,8 +6,15 @@ import { evaluateCpuAlert } from './alerts/cpu.alert';
 import { evaluateDiskAlert } from './alerts/disk.alert';
 import { evaluateMemoryAlert } from './alerts/memory.alert';
 import { METRICS_RANGE_CONFIG, MetricsRange } from './metrics/metrics.config';
+import { claimPendingAgentCommand } from './agentVersion.service';
+import { SendMetricsResponse } from '../types/metrics';
 
-export async function postMetrics(serverId: string, userId: string, cpuUsage: number, memoryUsage: number, diskUsage: number, uptimeSeconds: number, networkIn:number, networkOut: number): Promise<number> {
+
+
+
+
+
+export async function postMetrics(serverId: string, userId: string, cpuUsage: number, memoryUsage: number, diskUsage: number, uptimeSeconds: number, networkIn:number, networkOut: number, agentVersion: string): Promise<SendMetricsResponse> {
     try{
         const metricsResult = await pool.query(
           `INSERT INTO metrics
@@ -25,9 +32,20 @@ export async function postMetrics(serverId: string, userId: string, cpuUsage: nu
              
             // updating server is live and last seen time
             await pool.query(
-                "UPDATE servers SET last_seen = NOW(), status = 'online' WHERE id = $1 RETURNING user_id", [serverId]);
+                "UPDATE servers SET agent_version = $1, last_seen = NOW(), status = 'online' WHERE id = $2 RETURNING user_id", [agentVersion, serverId]);
 
-
+                // updating agent command status that is processing to completed in database
+            await pool.query(
+                `UPDATE agent_commands
+                  SET status = 'completed',
+                      executed_at = NOW(),
+                      error_message = NULL
+                  WHERE server_id = $1
+                    AND command_type = 'UPDATE_AGENT'
+                    AND status = 'processing'
+                    AND target_version = $2
+                `, [serverId, agentVersion]
+            );
 
             const offlineAlert = await getActiveAlert(serverId, "SERVER_OFFLINE");
             if(offlineAlert){
@@ -59,7 +77,21 @@ export async function postMetrics(serverId: string, userId: string, cpuUsage: nu
             await evaluateMemoryAlert(userId, serverId, memoryUsage);
             await evaluateDiskAlert(userId, serverId, diskUsage);
 
-        return metricsResult.rows[0].id;
+
+            // getting commandPending to update the agent from data base
+            const command = await claimPendingAgentCommand(serverId);
+        
+
+        return {
+            success: true,
+            metricsId: metricsResult.rows[0].id,
+            command: command ? {
+                id: command.id,
+                type: command.command_type,
+                targetVersion: command.target_version,
+            } : null
+        }
+
         
     } catch (error) {
         console.error("Error inserting metrics:", error);

@@ -3,9 +3,11 @@ import type { Server } from "@/types/server";
 import { StatusBadge } from "@/components/StatusBadge";
 import { MetricBar } from "@/components/MetricBar";
 // import { serverService } from "@/services/server.service";
-import { Monitor, Clock, Globe, Cpu } from "lucide-react";
+import { Monitor, Clock, Globe, Cpu, Settings } from "lucide-react";
 import { formatLastSeen, formatUptime } from "@/services/utils";
-import { LatestMetric, Metrics } from "@/types/metrics";
+import { LatestMetric, } from "@/types/metrics";
+import { version } from "os";
+import { Slider } from "radix-ui";
 
 interface ServerCardProps {
   server: Server;
@@ -51,6 +53,7 @@ export function ServerCard({ server, latestMetric }: ServerCardProps) {
             label="Last Seen"
             value={formatLastSeen(server.last_seen)}
           />
+          <InfoRow icon={Settings} label="Agent Version" value={server.agent_version}/>
           {latestMetric && (
             <InfoRow
               icon={Cpu}

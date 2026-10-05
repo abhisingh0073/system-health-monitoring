@@ -14,6 +14,7 @@ import { ServerOfflineData } from "@/types/server";
 import { getAlertsClient } from "@/services/alert.client.service";
 import { Alert } from "@/types/alert";
 import AlertToast from "@/components/Alert/AlertToast";
+import { AgentUpdateEvent} from "@/types/agent";
 
 
 
@@ -32,6 +33,7 @@ const [offlineServers, setOfflineServers] = useState<Record<string, ServerOfflin
 const [metricsHistoryByServer, setMetricsHistoryByServer] = useState<Record<string, Metrics[]>>({});
 const [alerts, setAlerts] = useState<Alert[]>(initialAlerts);
 const [toastAlerts, setToastAlerts] = useState<Alert[]>([]);
+const [agentUpdateStatus, setAgentUpdateStatus] = useState<Record<string, AgentUpdateEvent>>({});
 
 
 //// helps to remove alertToast after 5 second
@@ -165,6 +167,16 @@ const [toastAlerts, setToastAlerts] = useState<Alert[]>([]);
 
 
 
+    const onAgentUpdateStatus = (data: AgentUpdateEvent) => {
+      setAgentUpdateStatus((prev) => ({
+        ...prev,
+        [data.serverId]: data,
+      }));
+    }
+      
+
+
+
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
 
@@ -177,6 +189,10 @@ const [toastAlerts, setToastAlerts] = useState<Alert[]>([]);
     socket.on( SOCKET_EVENTS.ALERT_CREATED,  onAlertCreated);
 
     socket.on( SOCKET_EVENTS.ALERT_RESOLVED,  onAlertResolved);
+
+
+    //for agent update data
+    socket.on(SOCKET_EVENTS.AGENT_UPDATE, onAgentUpdateStatus)
 
     return () => {
       socket.off("connect", onConnect);
@@ -207,12 +223,17 @@ const [toastAlerts, setToastAlerts] = useState<Alert[]>([]);
         onAlertResolved
       );
 
+      socket.off(
+        SOCKET_EVENTS.AGENT_UPDATE,
+        onAgentUpdateStatus
+      );
+
       socket.disconnect();
     };
   }, []);
 
   return (
-    <SocketContext.Provider value={{ metricsByServer, servicesByServer, offlineServers, metricsHistoryByServer, alerts }}>
+    <SocketContext.Provider value={{ metricsByServer, servicesByServer, offlineServers, metricsHistoryByServer, alerts, agentUpdateStatus }}>
       <>
          {children}
    

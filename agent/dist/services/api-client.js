@@ -6,29 +6,18 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendMetrics = sendMetrics;
 exports.sendServices = sendServices;
 exports.connectServer = connectServer;
+exports.getPendingCommand = getPendingCommand;
+exports.markCommandCompleted = markCommandCompleted;
+exports.markCommandFailed = markCommandFailed;
 const axios_1 = __importDefault(require("axios"));
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3456/api";
-// export async function registerServer(hostname: string, ipAddress: string, osName: string, agentVersion: string): Promise<string> {
-//     const payload = await axios.post(
-//         `${API_BASE_URL}/servers/register`,{hostname, ipAddress, osName, agentVersion}
-//     );
-//     return payload.data.serverId || payload.data.id;
-// }
-async function sendMetrics(agentToken, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut) {
-    const payload = await axios_1.default.post(`${API_BASE_URL}/metrics`, { cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut }, { headers: {
+async function sendMetrics(agentToken, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion) {
+    const payload = await axios_1.default.post(`${API_BASE_URL}/metrics`, { cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion }, { headers: {
             Authorization: `Bearer ${agentToken}`
         },
     });
+    return payload.data;
 }
-// export async function sendMetrics(serverId: string,agentToken: string, cpuUsage: number, memoryUsage: number, diskUsage: number, uptimeSeconds: number, networkIn:Number, networkOut: Number): Promise<void> {
-//     const payload = await axios.post(
-//         `${API_BASE_URL}/metrics`, { serverId, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut },
-//         {headers: {
-//             Authorization: `Bearer ${agentToken}`
-//         },
-//     }
-//     );
-// }
 async function sendServices(agentToken, services) {
     await axios_1.default.post(`${API_BASE_URL}/services`, { services }, { headers: {
             Authorization: `Bearer ${agentToken}`,
@@ -44,4 +33,28 @@ async function connectServer(token, hostname, ipAddress, osName, agentVersion) {
         agentVersion,
     });
     return response.data.data;
+}
+async function getPendingCommand(agentToken) {
+    const response = await axios_1.default.get(`${API_BASE_URL}/agent/commands`, {
+        headers: {
+            Authorization: `Bearer ${agentToken}`,
+        }
+    });
+    return response.data.command ?? null;
+}
+async function markCommandCompleted(agentToken, commandId) {
+    await axios_1.default.post(`${API_BASE_URL}/agent/commands/${commandId}/completed`, {}, {
+        headers: {
+            Authorization: `Bearer ${agentToken}`,
+        },
+    });
+}
+async function markCommandFailed(agentToken, commandId, errorMessage) {
+    await axios_1.default.post(`${API_BASE_URL}/agent/commands/${commandId}/failed`, {
+        errorMessage,
+    }, {
+        headers: {
+            Authorization: `Bearer ${agentToken}`,
+        },
+    });
 }

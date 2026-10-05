@@ -1,10 +1,13 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { postMetrics } from '../services/metrics.service';
 import { PostMetricsSchema } from '../utils/validators';
 import { AgentAuthenticatedRequest } from '../middleware/agent.middleware';
+import { SendMetricsResponse } from '../types/metrics';
 
 export async function postMetricsController(req: AgentAuthenticatedRequest, res: Response): Promise<any> {
 
+    
+    try{
     const {serverId, userId}= req.agent!;
 
     // to check every data should be valid
@@ -18,12 +21,19 @@ export async function postMetricsController(req: AgentAuthenticatedRequest, res:
             });
         }
 
-        const {cpuUsage , memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut} = result.data;
+        const {cpuUsage , memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion} = result.data;
 
 
-    try{
-        const id = await postMetrics(serverId, userId, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut);
-        res.status(201).json({id});
+        const response = await postMetrics(serverId, userId, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion);
+
+        // res.status(201).json({id});
+        return res.status(200).json({
+            success: true,
+            metricsId: response.metricsId,
+            command: response.command,
+        });
+
+
     } catch (error) {
         console.error("Error posting metrics:", error);
         res.status(500).json({error: "Internal server error"}); 
