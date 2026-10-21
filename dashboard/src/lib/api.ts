@@ -1,4 +1,3 @@
-import { cookies } from "next/dist/server/request/cookies";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3456/api";
@@ -53,4 +52,12 @@ export const api = {
     request<T>(endpoint, {
       method: "DELETE",
     }),
+
+    
+  patch: <T>(endpoint: string, body: unknown) =>
+    request<T>(endpoint, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
 };

@@ -1,15 +1,5 @@
-// Remember this:
-
-// “I need [api.ts] and [serverApi.ts] clients because my Next.js application runs code in two 
-// different places: browser-side code already has access to the user's cookies, so it uses api.ts; 
-// server-side code runs outside the browser, so it must explicitly read the user's cookie and 
-// forward it to the backend, so it uses serverApi.ts.”
-
-// Browser → api.ts → cookie is automatically available.
-// Next.js Server → serverApi.ts → cookie must be explicitly forwarded.
-
-
 import { cookies } from "next/headers";
+
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3456/api";
@@ -20,20 +10,21 @@ export async function serverApi<T>(
 ): Promise<T> {
   const cookieStore = await cookies();
 
-  const accessToken = cookieStore.get("access_token");
+  const accessToken = cookieStore.get("access_token")?.value;
 
   if (!accessToken) {
     throw new Error("Authentication required");
+    
   }
+
+  const headers = new Headers(options.headers);
+  headers.set("Content-Type", "application/json");
+  headers.set("Cookie", `access_token=${accessToken}`);
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
-
-    headers: {
-      "Content-Type": "application/json",
-      Cookie: `access_token=${accessToken.value}`,
-      ...(options.headers || {}),
-    },
+    headers,
+    cache: "no-store",
   });
 
   if (!response.ok) {
@@ -44,5 +35,5 @@ export async function serverApi<T>(
     );
   }
 
-  return response.json();
+  return response.json() as Promise<T>;
 }

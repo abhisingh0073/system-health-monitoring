@@ -1,12 +1,9 @@
 import axios from "axios"
 import { AgentCommand, SendMetricsResponse } from "../types/command";
+import { ServiceStatus } from "../collectors/services/services";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3456/api"
 
-interface ServiceStatus {
-    service: string;
-    status: string;
-}
 
 interface EnrollmentResponse{
     serverId: string;

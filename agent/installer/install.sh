@@ -178,7 +178,7 @@ echo "[8/8] Creating systemd service..."
 
 sudo tee "$SERVICE_FILE" > /dev/null <<EOF
 [Unit]
-Description-System Health Monitor Agent
+Description=System Health Monitor Agent
 After=network-online.target
 Wants=network-online.target
 
@@ -188,7 +188,7 @@ WorkingDirectory=$INSTALL_DIR
 EnvironmentFile=$CONFIG_FILE
 ExecStart=/usr/bin/node $INSTALL_DIR/dist/main.js
 Restart=always
-RrestartSec=5
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

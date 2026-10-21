@@ -34,10 +34,20 @@ export async function postMetricsController(req: AgentAuthenticatedRequest, res:
         });
 
 
-    } catch (error) {
-        console.error("Error posting metrics:", error);
-        res.status(500).json({error: "Internal server error"}); 
-    }
-
+        } catch (error) {
+            if (error instanceof Error && error.name === "ServerNotActiveError") {
+                return res.status(410).json({
+                    success: false,
+                    error: "This server has been decommissioned.",
+                });
+            }
+        
+            console.error("Error posting metrics:", error);
+        
+            return res.status(500).json({
+                success: false,
+                 error: "Internal server error"
+            });
+        }
 
 }

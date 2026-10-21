@@ -6,6 +6,9 @@ import { AggregatedMetricsResponse, Metrics, MetricsRange } from "@/types/metric
 import { Service } from "@/types/service";
 import { Server } from "@/types/server";
 
+
+
+
 export async function getAllServers() {
   return serverApi<PaginatedResponse<Server[]>>("/servers");
 }
@@ -32,3 +35,7 @@ export async function getServerServices(id: string) {
     `/servers/${id}/services`
   );
 }
+
+
+
+

@@ -15,8 +15,11 @@ export async function generateEnrollmentTokenConroller(req: AuthenticatedRequest
             data: {
                 token: result.token,
                 expiresAt: result.expiresAt,
-            }
-        })
+                enrollmentId: result.enrollmentId,
+            },
+            installCommand: `curl -fsSl http://localhost:3456/downloads/install.sh | sudo bash -s -- ${result.token}`,
+        });
+        
     } catch(error){
         console.error("Failed to generate enrollement token");
 

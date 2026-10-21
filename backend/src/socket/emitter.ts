@@ -25,3 +25,7 @@ export function emitAlertResolved(alert: unknown, userId:string){
 export function emitAgentUpdateEvent(data: unknown,  userId: string){
     getIO().to(`user:${userId}`).emit(SOCKET_EVENTS.AGENT_UPDATE, data);
 }
+
+export function emitEnrollmentConnectedEvent( userId: string, data: unknown,){
+    getIO().to(`user:${userId}`).emit(SOCKET_EVENTS.ENROLLMENT_CONNECTED, data);
+}

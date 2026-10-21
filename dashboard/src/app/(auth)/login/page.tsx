@@ -23,7 +23,7 @@ export default function LoginPage() {
     try {
       await login({ email, password});
 
-      router.push("/");
+      router.push("/overview");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Invalid email or password."
@@ -34,7 +34,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-12 bg-neutral-950 text-neutral-100">
+    <main className="max-h-screen flex items-center justify-center px-4 py-12 bg-transparent text-neutral-100">
       <div
         className="w-full max-w-md rounded-2xl p-8 shadow-2xl backdrop-blur-sm border transition-all"
         style={{

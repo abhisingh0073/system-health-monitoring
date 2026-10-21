@@ -100,6 +100,8 @@ export async function userLoginController(req: Request, res: Response):Promise<a
         /// generating token using jwt
         const token = generateAccessToken(user.id);
 
+        
+
         // setup of cookies for validation
         res.cookie("access_token", token, {
             httpOnly: true,
@@ -171,4 +173,36 @@ export async function getCurrentUserController(req: AuthenticatedRequest, res:Re
         })
     }
 
+}
+
+
+
+export async function userLogout(req: AuthenticatedRequest, res: Response){
+
+    const userId = req.user?.userId;
+
+    if(!userId){
+        return res.status(401).json({
+            success: false,
+            message: "Somthing went wrong"
+        });
+    }
+
+
+    try{
+        res.clearCookie("access_token", {
+            path: "/",
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+        });
+
+        return res.status(200).json({ success: true, message: "Logged out successfully" });
+
+    } catch(err){
+        return res.status(500).json({
+            success: false,
+            message: "something went wrong",
+        })
+    }
 }

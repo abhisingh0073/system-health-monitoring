@@ -6,10 +6,12 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { Server } from "@/types/server";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatLastSeen, RelativeTime } from "@/services/utils";
+import { formatLastSeen } from "@/services/utils";
 import { MetricBadge } from "./MetricBadge";
 import { useSocketData } from "@/providers/SocketContext";
 import { useNow } from "@/hooks/useNow";
+import { ServerInventoryToolbar } from "./ServerInventoryToolbar";
+import { ServerInventory } from "./ServerInventory";
 // import { serverService } from "@/services/server.service";
 
 interface ServerTableProps {
@@ -19,8 +21,6 @@ interface ServerTableProps {
 
 export function ServerTable({ servers }: ServerTableProps) {
 
-/// it will update the component every 10 seconds to reflect the latest last seen time for each server in the table.
-  // const now = useNow(10000); 
 
   const { metricsByServer, offlineServers } = useSocketData();
   
@@ -58,16 +58,18 @@ export function ServerTable({ servers }: ServerTableProps) {
       className="rounded-lg overflow-hidden"
       style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
     >
+      
       {/* Table header */}
       <div
         className="grid text-xs font-medium uppercase tracking-wider px-4 py-3"
         style={{
-          gridTemplateColumns: "2fr 1.5fr 1fr 1fr 1fr 1fr 1.5fr 40px",
+          gridTemplateColumns: "1.5fr 1.5fr 1fr 1fr 1fr 1fr 1fr 1.5fr 40px",
           borderBottom: "1px solid var(--border)",
           color: "var(--text-muted)",
           background: "var(--surface-2)",
         }}
       >
+        <span>Display Name</span>
         <span>Hostname</span>
         <span>IP Address</span>
         <span>Status</span>
@@ -85,9 +87,10 @@ export function ServerTable({ servers }: ServerTableProps) {
             key={server.id}
             href={`/servers/${server.id}`}
             className="grid items-center px-4 py-3 transition-colors hover:bg-[var(--surface-2)] group"
-            style={{ gridTemplateColumns: "2fr 1.5fr 1fr 1fr 1fr 1fr 1.5fr 40px" }}
+            style={{ gridTemplateColumns: "1.5fr 1.5fr 1fr 1fr 1fr 1fr 1fr 1.5fr 40px" }}
           >
-            <span className="font-mono text-sm text-[var(--text-primary)] font-medium">
+            <span className="truncate pr-2 font-medium text-[var(--text-primary)]">{server.display_name}</span>
+            <span className="font-mono text-sm text-[var(--text-secondary)]">
               {server.hostname}
             </span>
             <span className="font-mono text-sm text-[var(--text-secondary)]">

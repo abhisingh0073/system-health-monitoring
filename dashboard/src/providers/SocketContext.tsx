@@ -2,6 +2,7 @@
 
 import { AgentUpdateEvent } from "@/types/agent";
 import { Alert } from "@/types/alert";
+import { EnrollmentConnectedEvent } from "@/types/enrollmentConnect";
 import { ServerOfflineData } from "@/types/server";
 import { ServiceStatus } from "@/types/service";
 import { createContext, useContext } from "react";
@@ -35,6 +36,7 @@ export type SocketContextType = {
   metricsHistoryByServer: Record<string, Metrics[]>;
   alerts: Alert[];
   agentUpdateStatus: Record<string, AgentUpdateEvent>;
+  enrollmentConnected: Record<string, EnrollmentConnectedEvent>;
 };
 
 export const SocketContext = createContext<SocketContextType>({
@@ -44,6 +46,7 @@ export const SocketContext = createContext<SocketContextType>({
   metricsHistoryByServer: {},
   alerts: [],
   agentUpdateStatus: {},
+  enrollmentConnected: {},
 });
 
 export function useSocketData() {

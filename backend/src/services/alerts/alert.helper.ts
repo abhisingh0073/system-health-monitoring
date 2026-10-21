@@ -66,23 +66,57 @@ export async function createAlert({serverId, userId, alertType, severity, messag
 
 
 
-export async function resolveAlert({alertId, userId}: {
-    alertId: number;
-    userId: string;
-  }){
-    const result = await pool.query(
-        ` UPDATE alerts SET status = 'resolved',
-          resolved_at = NOW()
-          WHERE id=$1
-          RETURNING *
-        `, [alertId]
-    );
+// export async function resolveAlert({alertId, userId}: {
+//     alertId: number;
+//     userId: string;
+//   }){
+//     const result = await pool.query(
+//         ` UPDATE alerts SET status = 'resolved',
+//           resolved_at = NOW()
+//           WHERE id=$1
+//           RETURNING *
+//         `, [alertId]
+//     );
 
-    const alert = result.rows[0];
+//     const alert = result.rows[0];
 
-    if(alert){
-        emitAlertResolved(alert, userId);
-    }
+//     if(alert){
+//         emitAlertResolved(alert, userId);
+//     }
 
-    return alert;
+//     return alert;
+// }
+
+
+
+export async function resolveAlert({
+  alertId,
+  userId,
+  reason,
+}: {
+  alertId: number;
+  userId: string;
+  reason?: string;
+}) {
+  const result = await pool.query(
+    `
+    UPDATE alerts
+    SET
+      status = 'resolved',
+      resolved_at = NOW(),
+      resolution_reason = $2
+    WHERE id = $1
+      AND status = 'active'
+    RETURNING *
+    `,
+    [alertId, reason ?? null]
+  );
+
+  const alert = result.rows[0];
+
+  if (alert) {
+    emitAlertResolved(alert, userId);
+  }
+
+  return alert;
 }

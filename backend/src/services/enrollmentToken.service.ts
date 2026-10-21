@@ -2,6 +2,7 @@ import { pool } from "../db";
 import { generateAgentToken } from "../lib/agent-token";
 import { generateEnrollmentToken, hashEnrollmentToken } from "../lib/enrollment-token";
 import { saveAgentToken, hashAgentToken } from "./agent-token.service";
+import { emitEnrollmentConnectedEvent } from "../socket/emitter";
 
 interface ConnectServerData{
     token: string,
@@ -19,11 +20,12 @@ export async function createEnrollmentToken(userId: string){
     
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
-    await pool.query(`INSERT INTO enrollment_tokens (user_id, token_hash, expires_at) VALUEs ($1, $2, $3)`, [userId, tokenHash, expiresAt]);
+    const result = await pool.query(`INSERT INTO enrollment_tokens (user_id, token_hash, expires_at) VALUEs ($1, $2, $3) RETURNING id`, [userId, tokenHash, expiresAt]);
 
     return{
         token,
         expiresAt,
+        enrollmentId: result.rows[0].id
     }
 }
 
@@ -93,6 +95,12 @@ export async function connectServerWithEnrollmentToken(data: ConnectServerData){
         const agentTokenHash = hashAgentToken(agentToken)
         saveAgentToken(server.id, agentTokenHash); // it use to save the agent token  in map
 
+        // emit the event to notify the user that server has been enrolled successfully
+        emitEnrollmentConnectedEvent(enrollmentToken.user_id, {
+            enrollmentId: enrollmentToken.id,
+            serverId: server.id,
+        })
+
         return {server, agentToken};
 
     } catch(error){
@@ -105,4 +113,4 @@ export async function connectServerWithEnrollmentToken(data: ConnectServerData){
         client.release();
     }
 
-}
+} 

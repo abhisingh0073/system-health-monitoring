@@ -19,7 +19,11 @@ export async function getServerIdByAgentToken( agentToken: string): Promise<Serv
     const agentTokenHash = hashAgentToken(agentToken);
 
     const result = await pool.query(
-        `SELECT id, user_id FROM servers WHERE agent_token_hash = $1`, [agentTokenHash]
+        `SELECT id, user_id
+           FROM servers 
+           WHERE agent_token_hash = $1
+            AND lifecycle_status = 'active'
+           `, [agentTokenHash]
     );
 
     if(result.rows.length === 0){

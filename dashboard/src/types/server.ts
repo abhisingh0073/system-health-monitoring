@@ -9,6 +9,7 @@ export type ServerOfflineData = {
 export interface Server {
   id: string;
   hostname: string;
+  display_name: string;
   ip_address: string;
   os_name: string;
   status: ServerStatus;

@@ -51,6 +51,20 @@ export async function claimPendingAgentCommand(serverId: string){
 
     try{
         await client.query("BEGIN");
+
+        const serverResult = await client.query(
+            `SELECT id
+              FROM servers
+              WHERE id = $1
+               AND lifecycle_status = 'active'
+             FOR UPDATE
+            `, [serverId]
+        )
+
+        if(serverResult.rows.length === 0){
+            await client.query("COMMIT");
+            return null;
+        }
         
         const result = await client.query(
             `SELECT id, server_id,
@@ -96,7 +110,12 @@ export async function claimPendingAgentCommand(serverId: string){
         return updateResult.rows[0];
 
     } catch(error){
-        await client.query("ROLLBACK");
+        try {
+            await client.query("ROLLBACK");
+        } catch (rollbackError) {
+            console.error("Command transaction rollback failed:", rollbackError);
+        }
+
         throw error;
     } finally{
         client.release();

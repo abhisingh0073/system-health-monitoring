@@ -31,6 +31,7 @@ export function authMiddleWare(req: AuthenticatedRequest, res: Response, next: N
 console.log("Access token from cookies:", token);
     if(!token){
         res.status(401).json({success: false, message: "You are not loggedIn"});
+        // res.redirect("/");
         return;
     }
 

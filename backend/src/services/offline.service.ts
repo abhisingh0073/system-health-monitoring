@@ -11,6 +11,7 @@ export async function offlineCheck() {
                         `UPDATE servers SET status = 'offline'
                         WHERE last_seen < NOW() - INTERVAL '${OFFLINE_THRESHOLD_SECONDS} seconds'
                         AND status = 'online' 
+                        AND lifecycle_status = 'active'
                         RETURNING id, user_id, hostname, last_seen
                         `
                     );

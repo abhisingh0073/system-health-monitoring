@@ -15,6 +15,7 @@ import { getAlertsClient } from "@/services/alert.client.service";
 import { Alert } from "@/types/alert";
 import AlertToast from "@/components/Alert/AlertToast";
 import { AgentUpdateEvent} from "@/types/agent";
+import { EnrollmentConnectedEvent } from "@/types/enrollmentConnect";
 
 
 
@@ -34,6 +35,7 @@ const [metricsHistoryByServer, setMetricsHistoryByServer] = useState<Record<stri
 const [alerts, setAlerts] = useState<Alert[]>(initialAlerts);
 const [toastAlerts, setToastAlerts] = useState<Alert[]>([]);
 const [agentUpdateStatus, setAgentUpdateStatus] = useState<Record<string, AgentUpdateEvent>>({});
+const [enrollmentConnected, setEnrollmentConnected] = useState<Record<string, EnrollmentConnectedEvent>>({});
 
 
 //// helps to remove alertToast after 5 second
@@ -173,7 +175,21 @@ const [agentUpdateStatus, setAgentUpdateStatus] = useState<Record<string, AgentU
         [data.serverId]: data,
       }));
     }
+
+
+    const onEnrollmentConnected = (data: EnrollmentConnectedEvent) => {
+      console.log("Enrollment Connected Event Received:", data);
+
+      if(!data.enrollmentId || !data.serverId) return;
+
       
+        setEnrollmentConnected((prev) => ({
+          ...prev,
+          [String(data.enrollmentId)]: data,
+        }));
+    
+
+    }
 
 
 
@@ -192,8 +208,11 @@ const [agentUpdateStatus, setAgentUpdateStatus] = useState<Record<string, AgentU
 
 
     //for agent update data
-    socket.on(SOCKET_EVENTS.AGENT_UPDATE, onAgentUpdateStatus)
+    socket.on(SOCKET_EVENTS.AGENT_UPDATE, onAgentUpdateStatus);
 
+
+    // Agent successfully connected
+    socket.on(SOCKET_EVENTS.ENROLLMENT_CONNECTED, onEnrollmentConnected);
     return () => {
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
@@ -228,12 +247,17 @@ const [agentUpdateStatus, setAgentUpdateStatus] = useState<Record<string, AgentU
         onAgentUpdateStatus
       );
 
+      socket.off(
+        SOCKET_EVENTS.ENROLLMENT_CONNECTED,
+        onEnrollmentConnected
+      )
+
       socket.disconnect();
     };
   }, []);
 
   return (
-    <SocketContext.Provider value={{ metricsByServer, servicesByServer, offlineServers, metricsHistoryByServer, alerts, agentUpdateStatus }}>
+    <SocketContext.Provider value={{ metricsByServer, servicesByServer, offlineServers, metricsHistoryByServer, alerts, agentUpdateStatus, enrollmentConnected }}>
       <>
          {children}
    

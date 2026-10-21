@@ -31,3 +31,7 @@ export function register(data: RegisterPayload){
 export function login(data: LoginPayload){
     return api.post<AuthResponse>("/auth/login", data );
 }
+
+export function logout(){
+    return api.post<AuthResponse>("/auth/logout", {});
+}

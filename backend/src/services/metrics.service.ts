@@ -15,8 +15,32 @@ import { SendMetricsResponse } from '../types/metrics';
 
 
 export async function postMetrics(serverId: string, userId: string, cpuUsage: number, memoryUsage: number, diskUsage: number, uptimeSeconds: number, networkIn:number, networkOut: number, agentVersion: string): Promise<SendMetricsResponse> {
+    const client = await pool.connect();
+
+    let metricsResult;
+    let command;
+
     try{
-        const metricsResult = await pool.query(
+        await client.query("BEGIN");
+
+        const serverResult = await client.query(
+            `SELECT lifecycle_status
+              FROM servers
+              WHERE id = $1
+              FOR UPDATE
+            `, [serverId]
+        );
+
+        if(serverResult.rows.length == 0 || 
+            serverResult.rows[0].lifecycle_status !== "active"
+        ){
+            const error = new Error("SERVER_NOT_ACTIVE");
+            error.name = "ServerNotActiveError";
+            throw error;
+        }
+
+
+        metricsResult = await client.query(
           `INSERT INTO metrics
             ( server_id, cpu_usage, memory_usage, disk_usage, uptime_seconds, network_in, network_out )
                VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, created_at`,
@@ -28,75 +52,86 @@ export async function postMetrics(serverId: string, userId: string, cpuUsage: nu
                     uptimeSeconds,
                     networkIn,
                     networkOut
-                  ]);
+                ]);
+
              
-            // updating server is live and last seen time
-            await pool.query(
-                "UPDATE servers SET agent_version = $1, last_seen = NOW(), status = 'online' WHERE id = $2 RETURNING user_id", [agentVersion, serverId]);
+        // updating server is live and last seen time
+        await client.query(
+            "UPDATE servers SET agent_version = $1, last_seen = NOW(), status = 'online' WHERE id = $2 RETURNING user_id", [agentVersion, serverId]);
 
-                // updating agent command status that is processing to completed in database
-            await pool.query(
-                `UPDATE agent_commands
-                  SET status = 'completed',
-                      executed_at = NOW(),
-                      error_message = NULL
-                  WHERE server_id = $1
-                    AND command_type = 'UPDATE_AGENT'
-                    AND status = 'processing'
-                    AND target_version = $2
-                `, [serverId, agentVersion]
-            );
-
-            const offlineAlert = await getActiveAlert(serverId, "SERVER_OFFLINE");
-            if(offlineAlert){
-                await resolveAlert({
-                    alertId: offlineAlert.id,
-                    userId,
-                })
-            }
+            // updating agent command status that is processing to completed in database
+        await client.query(
+            `UPDATE agent_commands
+              SET status = 'completed',
+                  executed_at = NOW(),
+                  error_message = NULL
+              WHERE server_id = $1
+                AND command_type = 'UPDATE_AGENT'
+                AND status = 'processing'
+                AND target_version = $2
+            `, [serverId, agentVersion]
+        );
 
 
-           
-            
-            
-            // Sending live data to the frontend via socket.io
-            emitMetricsUpdated({
-                serverId,
-                cpuUsage,
-                memoryUsage,
-                diskUsage,
-                uptimeSeconds,
-                networkIn,
-                networkOut,
-                created_at: metricsResult.rows[0].created_at,
-            }, userId);
-            
-            // evaluating alert based on the threshold if(cpuUsage >= 80)
-            
-            await evaluateCpuAlert(userId, serverId, cpuUsage);
-            await evaluateMemoryAlert(userId, serverId, memoryUsage);
-            await evaluateDiskAlert(userId, serverId, diskUsage);
 
-
-            // getting commandPending to update the agent from data base
-            const command = await claimPendingAgentCommand(serverId);
-        
-
-        return {
-            success: true,
-            metricsId: metricsResult.rows[0].id,
-            command: command ? {
-                id: command.id,
-                type: command.command_type,
-                targetVersion: command.target_version,
-            } : null
-        }
+        await client.query("COMMIT");
 
         
     } catch (error) {
+        try {
+            await client.query("ROLLBACK");
+        } catch (rollbackError) {
+            console.error("Transaction rollback failed:", rollbackError);
+        }
+    
         console.error("Error inserting metrics:", error);
-        throw new Error("Internal server error");
-    } 
+        throw error;
+        
+    } finally {
+        client.release();
+    }
+
+
+
+    const offlineAlert = await getActiveAlert(serverId, "SERVER_OFFLINE");
+    if(offlineAlert){
+        await resolveAlert({
+            alertId: offlineAlert.id,
+            userId,
+        })
+    }
+    
+    // Sending live data to the frontend via socket.io
+    emitMetricsUpdated({
+        serverId,
+        cpuUsage,
+        memoryUsage,
+        diskUsage,
+        uptimeSeconds,
+        networkIn,
+        networkOut,
+        created_at: metricsResult.rows[0].created_at,
+    }, userId);
+    
+    // evaluating alert based on the threshold if(cpuUsage >= 80)
+    
+    await evaluateCpuAlert(userId, serverId, cpuUsage);
+    await evaluateMemoryAlert(userId, serverId, memoryUsage);
+    await evaluateDiskAlert(userId, serverId, diskUsage);
+    
+
+
+    command = await claimPendingAgentCommand(serverId);
+
+      return {
+        success: true,
+        metricsId: metricsResult.rows[0].id,
+        command: command ? {
+            id: command.id,
+            type: command.command_type,
+            targetVersion: command.target_version,
+        } : null
+    }
 }
 
 

@@ -1,41 +1,156 @@
-import { execSync } from "node:child_process";
+// import { execFile, execFileSync, execSync } from "node:child_process";
 
-interface ServiceStatus{
-    service: string;
-    status: "running" | "stopped" | "not_installed";
+// interface ServiceStatus{
+//     service: string;
+//     status: string;
+// }
+
+// export function getServicesStatus():ServiceStatus[]{
+
+//         try{
+
+//             const output = execFileSync(
+//                 "systemctl",
+//                   [
+//                     "list-units",
+//                     "--type=service",
+//                     "--all",
+//                     "--no-legend",
+//                     "--plain",
+//                     "--no-pager",
+//                   ],
+//                   {
+//                     encoding: "utf-8",
+//                     timeout: 10_000,
+//                   }
+//             );
+    
+    
+
+//             return output
+//                     .split("\n")
+//                     .filter((line) => line.trim().length>0)
+//                     .map((line) => {
+//                         const columns = line.trim().split(/\s+/);
+
+//                         const service = columns[0];
+//                         const activeState = columns[2];
+
+//                         return{
+//                             service,
+//                             status: activeState === "active" ? "running" : "stopped",
+//                         }
+//                     });
+//         } catch(error){
+//             console.error("Failed to discover systemd services:", error);
+//             throw error;
+//         }
+// }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+import { execFileSync } from "node:child_process";
+
+export interface ServiceStatus {
+  service: string;
+  activeState: string;
+  subState: string;
+  loadState: string;
 }
 
-export function getServicesStatus():ServiceStatus[]{
+export function getServicesStatus(): ServiceStatus[] {
+  try {
 
-    const services = ["nginx", "postgresql", "redis", "docker", "ssh"];
+    const output = execFileSync(
+      "systemctl",
+      [
+        "list-units",
+        "--type=service",
+        "--all",
+        "--no-legend",
+        "--plain",
+        "--no-pager",
+      ],
+      {
+        encoding: "utf-8",
+        timeout: 10_000,
+      }
+    );
 
-    return services.map((service) => {
+    const serviceNames = output
+                            .split("\n")
+                            .filter((line) => line.trim().length > 0)
+                            .map((line) => line
+                                .trim()
+                                .split(/\s+/)[0]
+                                )
+                            .filter((name): name is string => Boolean(name));
 
-        try{
-    
-            const output = execSync(`systemctl is-active ${service} 2>&1`, {
-                encoding: "utf-8"
-            }).trim();
-    
-    
-            if(output === "active"){
+    return serviceNames.map((service) => {
+      try {
+        const properties = execFileSync(
+          "systemctl",
+          [
+            "show",
+            service,
+            "-p",
+            "LoadState",
+            "-p",
+            "ActiveState",
+            "-p",
+            "SubState",
+            "--no-pager",
+          ],
+          {
+            encoding: "utf-8",
+            timeout: 5_000,
+          }
+        );
 
-                return { service: service, status: "running"};
-            } else if(output === "inactive" || output === "failed"){
+        const values = Object.fromEntries(
+          properties
+            .trim()
+            .split("\n")
+            .map((line) => {
+              const separator = line.indexOf("=");
+              return [
+                line.slice(0, separator),
+                line.slice(separator + 1),
+              ];
+            })
+        );
 
-                return {service: service, status: "stopped"};
-            } else{
+        return {
+          service,
+          loadState: values.LoadState ?? "unknown",
+          activeState: values.ActiveState ?? "unknown",
+          subState: values.SubState ?? "unknown",
+        };
+      } catch (error) {
+        console.error(`Failed to inspect ${service}:`, error);
 
-                return {service: service, status: "not_installed"}
-            }
-        } catch(error){
-            const message = String(error);
-
-            if(message.includes("could not be found")){
-                return {service: service, status: "not_installed"}
-            }
-
-            return {service: service, status: "stopped"}
-        }
+        return {
+          service,
+          loadState: "unknown",
+          activeState: "unknown",
+          subState: "unknown",
+        };
+      }
     });
+  } catch (error) {
+    console.error("Failed to discover systemd services:", error);
+    throw error;
+  }
 }

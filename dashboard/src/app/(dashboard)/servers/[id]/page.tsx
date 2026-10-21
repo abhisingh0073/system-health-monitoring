@@ -7,6 +7,7 @@ import type { Service } from "@/types/service";
 import { notFound } from "next/navigation";
 import LiveServerDetail from "@/components/LiveServerDetail";
 import AgentUpdateButton from "@/components/AgentUpdateButton";
+import SettingTrigger from "@/components/setting/settingTrigger";
 
 
 
@@ -31,7 +32,7 @@ async function getData(
   }
 }
 
-export default async function ServerDetailPage({params,}: {
+export default async function ServerDetailPage({params}: {
   params: Promise<{ id: string }>;
 }) {
 
@@ -43,8 +44,7 @@ export default async function ServerDetailPage({params,}: {
   }
 
   const { server, metrics, services } = data;
-  // const latestMetric = metrics[0] || null;
-  
+ 
 
   return (
     <div className="space-y-6">
@@ -59,8 +59,11 @@ export default async function ServerDetailPage({params,}: {
           Back to Servers
         </Link>
 
-        <AgentUpdateButton serverId={id} />
-
+        <div className="flex gap-2">
+          <AgentUpdateButton serverId={id} />
+          <SettingTrigger serverId = {id} />
+        </div>
+       
       </div>
 
       <LiveServerDetail

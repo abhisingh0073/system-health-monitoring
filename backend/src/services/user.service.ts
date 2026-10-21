@@ -40,3 +40,4 @@ export async function getUserById(id: string){
     return result.rows[0] ?? null;
 }
 
+
