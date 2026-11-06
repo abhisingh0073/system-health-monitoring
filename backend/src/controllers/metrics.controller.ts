@@ -21,10 +21,10 @@ export async function postMetricsController(req: AgentAuthenticatedRequest, res:
             });
         }
 
-        const {cpuUsage , memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion} = result.data;
+        const {cpuUsage , memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion, diagnostics} = result.data;
 
 
-        const response = await postMetrics(serverId, userId, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion);
+        const response = await postMetrics(serverId, userId, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion, diagnostics);
 
         // res.status(201).json({id});
         return res.status(200).json({

@@ -5,8 +5,8 @@ import { MetricBar } from "@/components/MetricBar";
 import { Monitor, Clock, Globe, Cpu, Settings, Check, Pencil, X, Archive } from "lucide-react";
 import { formatLastSeen, formatUptime } from "@/services/utils";
 import { LatestMetric, } from "@/types/metrics";
-import { use, useEffect, useState } from "react";
-import { decommissionServer, updateServerDisplayName } from "@/services/server-inventory.service";
+import { useState } from "react";
+import { updateServerDisplayName } from "@/services/server-inventory.service";
 
 interface ServerCardProps {
   server: Server;
@@ -30,37 +30,6 @@ const [draftName, setDraftName] = useState(name);
 const [isEdit, setIsEdit] = useState(false);
 const [loading, setLoading] = useState(false);
 const [error, setError] = useState("");
-
-const [isDecommissioning, setIsDecommissioning] = useState(false);
-const [decommissionError, setDecommissionError] = useState("");
-
-
-
-const handleDecommission = async () => {
-    const confirmed = window.confirm(
-        `Decommission "${name}"? The agent will lose access, and the server's historical data will be preserved.`
-    );
-
-    if (!confirmed) return;
-
-    try {
-        setIsDecommissioning(true);
-        setDecommissionError("");
-
-        await decommissionServer(server.id);
-
-        // Refresh the inventory after successful decommissioning.
-        window.location.reload();
-        
-    } catch (error) {
-        console.error("Failed to decommission server:", error);
-        setDecommissionError("Failed to decommission server. Please try again.");
-    } finally {
-        setIsDecommissioning(false);
-    }
-};
-
-
 
 
 const startEditing = () => {
@@ -234,26 +203,6 @@ return (
         </div>
       </div>
     </div>
-
-
-
-
-  <div className="mt-6 border-t border-[var(--border)] pt-4">
-      <button
-          onClick={() => void handleDecommission()}
-          disabled={isDecommissioning || loading}
-          className="inline-flex items-center gap-2 rounded-md border border-red-500/40 px-3 py-2 text-sm text-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-          <Archive size={15} />
-          {isDecommissioning ? "Decommissioning..." : "Decommission server"}
-      </button>
-  
-      {decommissionError && (
-          <p role="alert" className="mt-2 text-sm text-red-500">
-              {decommissionError}
-          </p>
-      )}
-  </div>
 </div>
 
  

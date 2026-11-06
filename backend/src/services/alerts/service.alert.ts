@@ -1,57 +1,7 @@
-// import { ALERT_CONFIG } from "./alert.config";
-// import { createAlert, getActiveAlert, getServerUserId, resolveAlert } from "./alert.helper";
-
-
-// export async function evaluateServiceAlert(
-//     serverId: string,
-//     userId: string,
-//     serviceName: string,
-//     status: string
-// ): Promise<void> {
-   
-//     const alertType = "SERVICE_DOWN";
-//     const config = ALERT_CONFIG.SERVICE_DOWN
-
-//     const activeAlert = await getActiveAlert(
-//         serverId,
-//         alertType,
-//         serviceName
-//     )
-
-//     if(status !== "stopped" && status !== "failed"){
-//         if(status === "running" && activeAlert){
-//             await resolveAlert({
-//                 alertId: activeAlert.id,
-//                 userId,
-//             })
-//         }
-//         return;
-//     }
-
-
-
-//     if(activeAlert){
-//         return;
-//     }
-
-
-//         await createAlert({
-//             serverId,
-//             userId,
-//             alertType,
-//             serviceName,
-//             severity: config.severity,
-//             message: `Service ${serviceName} is stopped`,
-//         });
-// }
-
-
-
-
-
 
 
 import { pool } from "../../db";
+import { isServerInMaintenance } from "../maintenance.service";
 import { ALERT_CONFIG } from "./alert.config";
 import {
   createAlert,
@@ -111,13 +61,17 @@ export async function evaluateServiceAlert(
     
       // The service is in a known state that differs from expectations.
       if (activeAlert) return;
+
+      if(!(await isServerInMaintenance(serverId))){ // it check server is in maintenance mode or not if it 
+        await createAlert({                             // is then it will not create alert
+          serverId,
+          userId,
+          alertType,
+          serviceName,
+          severity: config.severity,
+          message: `Service ${serviceName} is ${status}; expected ${expected_state}`,
+        });
+
+      }
     
-      await createAlert({
-        serverId,
-        userId,
-        alertType,
-        serviceName,
-        severity: config.severity,
-        message: `Service ${serviceName} is ${status}; expected ${expected_state}`,
-      });
 }

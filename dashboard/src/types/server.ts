@@ -37,3 +37,9 @@ export interface DashboardServer {
   disk_usage: number | null;
   last_seen: string;
 }
+
+
+export interface ServerStateResponse {
+  success: boolean;
+  lifecycle_status: "active" | "decommissioned";
+}

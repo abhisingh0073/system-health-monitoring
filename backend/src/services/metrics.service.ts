@@ -7,14 +7,25 @@ import { evaluateDiskAlert } from './alerts/disk.alert';
 import { evaluateMemoryAlert } from './alerts/memory.alert';
 import { METRICS_RANGE_CONFIG, MetricsRange } from './metrics/metrics.config';
 import { claimPendingAgentCommand } from './agentVersion.service';
-import { SendMetricsResponse } from '../types/metrics';
+import { AgentDiagnostics, SendMetricsResponse } from '../types/metrics';
+import { getServerAlertThresholds } from './alerts/alert-thresholds.service';
+import { isServerInMaintenance } from './maintenance.service';
 
 
 
 
 
+export async function postMetrics(serverId: string,
+    userId: string,
+    cpuUsage: number,
+    memoryUsage: number, diskUsage: number,
+    uptimeSeconds: number,
+    networkIn:number,
+    networkOut: number,
+    agentVersion: string,
+    diagnostics: AgentDiagnostics
+): Promise<SendMetricsResponse> {
 
-export async function postMetrics(serverId: string, userId: string, cpuUsage: number, memoryUsage: number, diskUsage: number, uptimeSeconds: number, networkIn:number, networkOut: number, agentVersion: string): Promise<SendMetricsResponse> {
     const client = await pool.connect();
 
     let metricsResult;
@@ -54,10 +65,50 @@ export async function postMetrics(serverId: string, userId: string, cpuUsage: nu
                     networkOut
                 ]);
 
+
+        // adding agent_diagnostics
+        await client.query(
+            `INSERT INTO agent_diagnostics (
+                server_id,
+                agent_status,
+                agent_version,
+                agent_uptime_seconds,
+                last_heartbeat,
+                last_successful_metrics_at,
+                last_error,
+                error_count,
+                updated_at
+            )
+            VALUES ($1, $2, $3, $4, NOW(), NOW(), $5, $6, NOW())
+        
+            ON CONFLICT (server_id)
+            DO UPDATE SET
+                agent_status = EXCLUDED.agent_status,
+                agent_version = EXCLUDED.agent_version,
+                agent_uptime_seconds = EXCLUDED.agent_uptime_seconds,
+                last_heartbeat = NOW(),
+                last_successful_metrics_at = NOW(),
+                last_error = EXCLUDED.last_error,
+                error_count = EXCLUDED.error_count,
+                updated_at = NOW()
+            `,
+            [
+                serverId,
+                diagnostics.agent_status,
+                diagnostics.agent_version,
+                diagnostics.agent_uptime_seconds,
+                diagnostics.last_error,
+                diagnostics.error_count,
+            ]
+        );
              
         // updating server is live and last seen time
-        await client.query(
+        const serverUpdateResult = await client.query(
             "UPDATE servers SET agent_version = $1, last_seen = NOW(), status = 'online' WHERE id = $2 RETURNING user_id", [agentVersion, serverId]);
+
+        if(serverUpdateResult.rows.length === 0){
+            throw new Error("SERVER_NOT_FOUND");
+        }
 
             // updating agent command status that is processing to completed in database
         await client.query(
@@ -94,6 +145,7 @@ export async function postMetrics(serverId: string, userId: string, cpuUsage: nu
 
 
     const offlineAlert = await getActiveAlert(serverId, "SERVER_OFFLINE");
+
     if(offlineAlert){
         await resolveAlert({
             alertId: offlineAlert.id,
@@ -112,12 +164,20 @@ export async function postMetrics(serverId: string, userId: string, cpuUsage: nu
         networkOut,
         created_at: metricsResult.rows[0].created_at,
     }, userId);
+
+
+
+    if(!(await isServerInMaintenance(serverId))){
+
+        // evaluating alert based on the threshold if(cpuUsage >= 80)
     
-    // evaluating alert based on the threshold if(cpuUsage >= 80)
-    
-    await evaluateCpuAlert(userId, serverId, cpuUsage);
-    await evaluateMemoryAlert(userId, serverId, memoryUsage);
-    await evaluateDiskAlert(userId, serverId, diskUsage);
+        const thresholds = await getServerAlertThresholds(serverId); // getting threshold setting data from database
+        
+        await evaluateCpuAlert(userId, serverId, cpuUsage, thresholds.cpu);
+        await evaluateMemoryAlert(userId, serverId, memoryUsage, thresholds.memory);
+        await evaluateDiskAlert(userId, serverId, diskUsage, thresholds.disk);
+        
+    }
     
 
 
@@ -133,6 +193,8 @@ export async function postMetrics(serverId: string, userId: string, cpuUsage: nu
         } : null
     }
 }
+
+
 
 
 export async function getAggregatedMetrics(serverId: string, userId: string, range: MetricsRange) {

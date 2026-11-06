@@ -17,11 +17,6 @@ export async function getServerById(id: string) {
   return serverApi<ApiResponse<Server>>(`/servers/${id}`);
 }
 
-// export async function getServerMetrics(id: string) {
-//   return serverApi<ApiResponse<Metrics[]>>(
-//     `/servers/${id}/metrics?range=1h`
-//   );
-// }
 
 export async function getServerMetrics( serverId: string, range: MetricsRange = "24h"
 ): Promise<AggregatedMetricsResponse> {
@@ -35,6 +30,7 @@ export async function getServerServices(id: string) {
     `/servers/${id}/services`
   );
 }
+
 
 
 

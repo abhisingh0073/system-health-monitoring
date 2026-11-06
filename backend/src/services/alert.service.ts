@@ -66,6 +66,8 @@ import { pool } from "../db";
 // }
 
 
+
+
 export async function getAlerts(userId: string) {
     const result = await pool.query(
         `SELECT a.id, 

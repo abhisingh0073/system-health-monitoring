@@ -1,3 +1,4 @@
+import { cpuUsage } from "node:process";
 import { ALERT_CONFIG } from "./alert.config";
 import {
   getServerUserId,
@@ -7,20 +8,30 @@ import {
 } from "./alert.helper";
 
 
-const DISK_THRESHOLD = 85;
+
 
 export async function evaluateDiskAlert(
   userId: string,
   serverId: string,
-  diskUsage: number
+  diskUsage: number,
+  threshold: {
+    disk_warning_threshold: number,
+    disk_critical_threshold: number,
+  }
 ) {
   
   const alertType = "HIGH_DISK";
-  const config = ALERT_CONFIG.HIGH_DISK;
+  let severity: "warning" | "critical" | null = null;
+
+  if(diskUsage >= threshold.disk_critical_threshold){
+    severity = "critical";
+  } else if(diskUsage >= threshold.disk_warning_threshold){
+    severity = "warning";
+  }
 
   const activeAlert = await getActiveAlert( serverId,  alertType);
 
-  if (diskUsage >= config.threshold) {
+  if (severity !== null) {
 
     if (activeAlert) {
       return;
@@ -30,7 +41,7 @@ export async function evaluateDiskAlert(
       serverId,
       userId,
       alertType: alertType,
-      severity: config.severity,
+      severity,
       message: `Disk usage is ${diskUsage.toFixed(2)}%`,
     });
 

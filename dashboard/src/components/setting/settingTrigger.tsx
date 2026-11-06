@@ -1,116 +1,26 @@
 
-// // "use client";
-
-// // import { useState } from "react";
-// // import { Settings, X } from "lucide-react";
-// // import ServiceMonitoringSettings from "@/components/ServiceMonitoringSetting";
-
-// // interface Props {
-// //   serverId: string;
-// // }
-
-// // export default function SettingTrigger({ serverId }: Props) {
-// //   const [openSetting, setOpenSetting] = useState(false);
-
-// //   return (
-// //     <div className="relative">
-// //       <button
-// //         type="button"
-// //         onClick={() => setOpenSetting((prev) => !prev)}
-// //         aria-expanded={openSetting}
-// //         className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors"
-// //       >
-// //         {openSetting ? <X size={16} /> : <Settings size={16} />}
-// //       </button>
-
-// //       {openSetting && (
-// //         <div className="absolute right-0 top-full z-50 mt-2 w-[min(90vw,80rem)] h-screen override-none rounded-xl border bg-[var(--background)] p-4 shadow-xl">
-// //           <ServiceMonitoringSettings serverId={serverId} />
-// //         </div>
-// //       )}
-// //     </div>
-// //   );
-// // }
-
-
-
-
-// "use client";
-
-// import { useState } from "react";
-// import { Settings, X } from "lucide-react";
-// import ServiceMonitoringSettings from "@/components/setting/ServiceMonitoringSetting";
-
-// interface Props {
-//   serverId: string;
-// }
-
-// export default function SettingTrigger({ serverId }: Props) {
-//   const [openSetting, setOpenSetting] = useState(false);
-
-//   return (
-//     <>
-//       <button
-//         type="button"
-//         onClick={() => setOpenSetting(true)}
-//         aria-expanded={openSetting}
-//         className="inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
-//         title="Open Service Settings"
-//       >
-//         <Settings size={16} />
-//         <span>Settings</span>
-//       </button>
-
-//       {openSetting && (
-//         <div 
-//         //  onClick={() => setOpenSetting((prev) => !prev)}
-//         className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-//           <div className="relative w-full max-w-5xl max-h-[85vh] flex flex-col rounded-2xl border border-[var(--text-secondary)] bg-[var(--background)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            
-//             {/* Modal Header */}
-//             <div className="flex items-center justify-between border-b px-6 py-4">
-//               <h2 className="text-lg font-semibold flex items-center gap-2">
-//                 <Settings className="h-5 w-5 text-primary" />
-//                 Service Monitoring Settings
-//               </h2>
-//               <button
-//                 type="button"
-//                 onClick={() => setOpenSetting(false)}
-//                 className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-//               >
-//                 <X size={20} />
-//               </button>
-//             </div>
-
-//             {/* Modal Body (Scrollable) */}
-//             <div className="flex-1 overflow-y-auto p-6">
-//               <ServiceMonitoringSettings serverId={serverId} />
-//             </div>
-
-//           </div>
-//         </div>
-//       )}
-//     </>
-//   );
-// }
-
-
-
-
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { Settings2, X, Server, ShieldCheck } from "lucide-react";
 import ServiceMonitoringSettings from "./ServiceMonitoringSetting";
-// import ServiceMonitoringSettings from "@/components/ServiceMonitoringSetting";
+import { GeneralSettingPage } from "./GeneralSetting";
+import AlertThresholdSettings from "./alert-threshold-setting";
 
 interface Props {
   serverId: string;
 }
 
-export default function SettingTrigger({ serverId }: Props) {
+export default function SettingTriggerButton({ serverId }: Props) {
   const [openSetting, setOpenSetting] = useState(false);
+
+  const options = ["general", "alerts", "services", "notifications"];
+  const [activeOption, setActiveOption] = useState("general");
+
+  console.log("SettingTriggerButton rendered");
+
+console.log("Active option:", activeOption);
+console.log("Options:", options);
 
   useEffect(() => {
     if (!openSetting) return;
@@ -134,6 +44,7 @@ export default function SettingTrigger({ serverId }: Props) {
     };
   }, [openSetting]);
 
+  // console.log("Active settings tab:", activeOption);
   return (
     <>
       {/* Settings button */}
@@ -144,8 +55,9 @@ export default function SettingTrigger({ serverId }: Props) {
         aria-expanded={openSetting}
         className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] shadow-sm transition-all hover:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
       >
-        <Settings2 size={16} />
-        Settings
+        {/* <Settings2 size={16} /> */}
+        {/* Settings */}
+        TEST SETTINGS COMPONENTS 123445
       </button>
 
       {/* Settings modal */}
@@ -162,7 +74,7 @@ export default function SettingTrigger({ serverId }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="server-settings-title"
-            className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] shadow-2xl"
+            className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] shadow-2xl"
           >
             {/* Modal header */}
             <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--border)] px-5 py-4 sm:px-7">
@@ -215,16 +127,47 @@ export default function SettingTrigger({ serverId }: Props) {
               </span>
             </div>
 
+            <div className="flex flex-wrap gap-2 border-b border-[var(--border)] p-3">
+                {options.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setActiveOption(option)}
+                      aria-pressed={activeOption === option}
+                      className={`rounded-lg border px-3 py-2 text-sm capitalize transition-colors ${
+                        activeOption === option
+                          ? "border-blue-500 bg-blue-500/10 text-blue-600"
+                          : "border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:bg-[var(--surface)]"
+                      }`}
+                    >{option}</button> 
+                ))}
+            </div>
+
+<div className="flex gap-3 border border-red-500 p-4">
+  <span>GENERAL</span>
+  <span>ALERTS</span>
+  <span>SERVICES</span>
+  <span>NOTIFICATIONS</span>
+</div>
+
+
+
             {/* Scrollable settings content */}
             <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-7">
-              <ServiceMonitoringSettings serverId={serverId} />
+                {activeOption === "general" ? (
+                  <GeneralSettingPage serverId={serverId} />
+                ) : activeOption === "alerts" ? (
+                  <AlertThresholdSettings serverId={serverId} />
+                ) : activeOption === "services" ? (
+                  <ServiceMonitoringSettings serverId={serverId} />
+                ) : activeOption === "notifications" ? (
+                  <p>Notification settings coming soon</p>
+                ) : null}
             </div>
 
             {/* Footer */}
             <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-5 py-3 sm:px-7">
-              {/* <p className="hidden text-xs text-[var(--text-secondary)] sm:block">
-                Changes are saved when you update a service.
-              </p> */}
+             
 
               <button
                 type="button"

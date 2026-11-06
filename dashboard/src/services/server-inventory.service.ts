@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { PaginatedResponse } from "@/types/api";
-import type { Server } from "@/types/server";
+import type { Server, ServerStateResponse } from "@/types/server";
 
 export interface ServerInventoryParams {
   q?: string;
@@ -46,3 +46,15 @@ export async function decommissionServer(serverId: string) {
 
     return response;
 }
+
+
+export async function deleteServer(serverId: string){
+  const response = await api.delete(`/servers/${serverId}`);
+  return response;
+}
+
+
+export async function getServerState(serverId: string): Promise<ServerStateResponse>{
+  const response = await api.get<ServerStateResponse>(`/servers/${serverId}/server-state`);
+  return response;
+} 

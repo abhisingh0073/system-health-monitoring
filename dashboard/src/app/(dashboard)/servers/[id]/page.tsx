@@ -7,9 +7,8 @@ import type { Service } from "@/types/service";
 import { notFound } from "next/navigation";
 import LiveServerDetail from "@/components/LiveServerDetail";
 import AgentUpdateButton from "@/components/AgentUpdateButton";
-import SettingTrigger from "@/components/setting/settingTrigger";
-
-
+import AgentDiagnostics from "@/components/servers/AgentDiagnostics";
+import SettingTriggerButton from "@/components/setting/SettingTrigger";
 
 async function getData(
   id: string
@@ -61,16 +60,19 @@ export default async function ServerDetailPage({params}: {
 
         <div className="flex gap-2">
           <AgentUpdateButton serverId={id} />
-          <SettingTrigger serverId = {id} />
+          <SettingTriggerButton serverId={id}/>
         </div>
        
       </div>
+
 
       <LiveServerDetail
         server={server}
         metrics={metrics}
         services={services}
       />
+
+      <AgentDiagnostics serverId={id}/>
     </div>
   );
 }

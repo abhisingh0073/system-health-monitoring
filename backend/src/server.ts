@@ -15,6 +15,7 @@ import enrollmentRouter from "./routes/enrollmentRouter";
 import alertRouter from "./routes/alert.route";
 import path from "path";
 import agentRouter from "./routes/agent.route";
+import groupRouter from "./routes/group.route";
 
 dotenv.config();
 
@@ -45,7 +46,8 @@ app.use("/api/services", servicesRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/enrollment", enrollmentRouter);
 app.use("/api/alerts", alertRouter);
-app.use("/api/agent", agentRouter)
+app.use("/api/agent", agentRouter);
+app.use("/api/groups", groupRouter);
 
 
 

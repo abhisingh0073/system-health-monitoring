@@ -18,6 +18,7 @@ const services_1 = require("./collectors/services/services");
 const credentials_service_1 = require("./services/credentials.service");
 const version_1 = require("./config/version");
 const command_service_1 = require("./services/command.service");
+const diagnostics_1 = require("./collectors/diagnostics/diagnostics");
 async function collectAndSendMetrics(serverId, agentToken) {
     try {
         const cpuUsage = await (0, cpu_1.getCPUUsage)();
@@ -36,12 +37,15 @@ async function collectAndSendMetrics(serverId, agentToken) {
             services,
         };
         console.log(snapshot);
-        const response = await (0, api_client_1.sendMetrics)(agentToken, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, version_1.AGENT_VERSION);
+        const diagnostics = (0, diagnostics_1.getDiagnostics)(version_1.AGENT_VERSION);
+        const response = await (0, api_client_1.sendMetrics)(agentToken, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, version_1.AGENT_VERSION, diagnostics);
+        (0, diagnostics_1.recordSuccessfulMetrics)();
         await (0, api_client_1.sendServices)(agentToken, snapshot.services);
         console.log("Metrics sent successfully");
         return response.command;
     }
     catch (error) {
+        (0, diagnostics_1.recordAgentError)(error);
         // console.error("failsed to send metrics:", error);
         if (axios_1.default.isAxiosError(error)) {
             console.error(`[Metrics] Failed: ${error.response?.status} - ${error.response?.data?.message || error.message}`);
@@ -72,7 +76,7 @@ async function startAgent() {
             net.family === "IPv4" &&
             !net.internal)?.address || "127.0.0.1";
         const { serverId, agentToken } = await (0, api_client_1.connectServer)(token, hostname, ipAddress, os_1.default.platform(), version_1.AGENT_VERSION);
-        ///// SAVING CREDENTIALS LOCALLY IN JASON FILE ///////
+        ///// SAVING CREDENTIALS LOCALLY IN JASON FILE 
         await (0, credentials_service_1.saveCredentials)({ serverId, agentToken });
         console.log("Agent enrolled successfully with server");
         await metricsLoop(serverId, metricsInterval, agentToken);

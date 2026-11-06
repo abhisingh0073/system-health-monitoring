@@ -11,9 +11,19 @@ exports.markCommandCompleted = markCommandCompleted;
 exports.markCommandFailed = markCommandFailed;
 const axios_1 = __importDefault(require("axios"));
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3456/api";
-async function sendMetrics(agentToken, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion) {
-    const payload = await axios_1.default.post(`${API_BASE_URL}/metrics`, { cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion }, { headers: {
-            Authorization: `Bearer ${agentToken}`
+async function sendMetrics(agentToken, cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion, diagnostics) {
+    const payload = await axios_1.default.post(`${API_BASE_URL}/metrics`, {
+        cpuUsage,
+        memoryUsage,
+        diskUsage,
+        uptimeSeconds,
+        networkIn,
+        networkOut,
+        agentVersion,
+        diagnostics,
+    }, {
+        headers: {
+            Authorization: `Bearer ${agentToken}`,
         },
     });
     return payload.data;

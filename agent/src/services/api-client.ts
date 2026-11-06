@@ -1,6 +1,7 @@
 import axios from "axios"
 import { AgentCommand, SendMetricsResponse } from "../types/command";
 import { ServiceStatus } from "../collectors/services/services";
+import { AgentDiagnostics } from "../types/diagnostics";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3456/api"
 
@@ -15,13 +16,37 @@ interface EnrollmentResponse{
 
 
 
-export async function sendMetrics(agentToken: string, cpuUsage: number, memoryUsage: number, diskUsage: number, uptimeSeconds: number, networkIn:Number, networkOut: Number, agentVersion: string): Promise<SendMetricsResponse> {
+
+
+export async function sendMetrics(
+    agentToken: string,
+    cpuUsage: number,
+    memoryUsage: number,
+    diskUsage: number,
+    uptimeSeconds: number,
+    networkIn: number,
+    networkOut: number,
+    agentVersion: string,
+    diagnostics: AgentDiagnostics
+): Promise<SendMetricsResponse> {
+
     const payload = await axios.post(
-        `${API_BASE_URL}/metrics`, {cpuUsage, memoryUsage, diskUsage, uptimeSeconds, networkIn, networkOut, agentVersion},
-        {headers: {
-            Authorization: `Bearer ${agentToken}`
+        `${API_BASE_URL}/metrics`,
+        {
+            cpuUsage,
+            memoryUsage,
+            diskUsage,
+            uptimeSeconds,
+            networkIn,
+            networkOut,
+            agentVersion,
+            diagnostics,
         },
-    }
+        {
+            headers: {
+                Authorization: `Bearer ${agentToken}`,
+            },
+        }
     );
 
     return payload.data;

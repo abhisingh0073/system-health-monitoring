@@ -15,6 +15,7 @@ import { loadCredentials, saveCredentials } from "./services/credentials.service
 
 import { AGENT_VERSION } from "./config/version";
 import { handleCommand } from "./services/command.service";
+import { getDiagnostics, recordAgentError, recordSuccessfulMetrics } from "./collectors/diagnostics/diagnostics";
 
 
 
@@ -41,6 +42,8 @@ async function collectAndSendMetrics(serverId: string, agentToken: string){
         
         console.log(snapshot);
 
+        const diagnostics = getDiagnostics(AGENT_VERSION);
+
         const response = await sendMetrics(
             agentToken,
             cpuUsage,
@@ -49,8 +52,11 @@ async function collectAndSendMetrics(serverId: string, agentToken: string){
             uptimeSeconds,
             networkIn,
             networkOut,
-            AGENT_VERSION
-        )
+            AGENT_VERSION,
+            diagnostics
+        );
+
+        recordSuccessfulMetrics();
 
         await sendServices(agentToken, snapshot.services);
 
@@ -59,6 +65,8 @@ async function collectAndSendMetrics(serverId: string, agentToken: string){
         return response.command;
 
     } catch (error) {
+        recordAgentError(error);
+
         // console.error("failsed to send metrics:", error);
         if (axios.isAxiosError(error)) {
             console.error(
@@ -122,7 +130,7 @@ async function startAgent(){
             AGENT_VERSION,
         );
 
-        ///// SAVING CREDENTIALS LOCALLY IN JASON FILE ///////
+        ///// SAVING CREDENTIALS LOCALLY IN JASON FILE 
         await saveCredentials({serverId, agentToken});
         
 

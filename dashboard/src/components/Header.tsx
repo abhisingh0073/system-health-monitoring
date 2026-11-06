@@ -14,6 +14,7 @@ import {
   Moon,
   Sun,
   LogOut,
+  Group,
 } from "lucide-react";
 // import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
@@ -26,6 +27,7 @@ interface HeaderProps {
 const dashboardLinks = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
   { href: "/servers", label: "Servers", icon: Server },
+  { href: "/groups", label: "Groups", icon: Group },
 ];
 
 export function Header({ isLoggedIn }: HeaderProps) {

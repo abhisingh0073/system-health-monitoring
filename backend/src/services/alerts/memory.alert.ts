@@ -4,14 +4,23 @@ import { createAlert, getActiveAlert, getServerUserId, resolveAlert } from "./al
 
 const MEMORY_THRESHOLD = 80;
 
-export async function evaluateMemoryAlert(userId: string, serverId:string, memeoryUsage: number) {
+export async function evaluateMemoryAlert(userId: string, serverId:string, memoryUsage: number, threshold:{
+    memory_warning_threshold: number,
+    memory_critical_threshold: number,
+}) {
     
     const alertType = "HIGH_MEMORY";
-    const config = ALERT_CONFIG.HIGH_MEMORY;
+    let severity: "warning" | "critical" | null = null;
+  
+    if(memoryUsage >= threshold.memory_critical_threshold){
+      severity = "critical";
+    } else if(memoryUsage >= threshold.memory_warning_threshold){
+      severity = "warning";
+    }
 
     const activeAlert = await getActiveAlert(serverId, alertType);
 
-    if(memeoryUsage >= config.threshold){
+    if(severity !== null){
         
         if(activeAlert){
             return;
@@ -21,8 +30,8 @@ export async function evaluateMemoryAlert(userId: string, serverId:string, memeo
             serverId,
             userId,
             alertType,
-            severity: config.severity,
-            message: `Memory usage is ${memeoryUsage.toFixed(2)}%`
+            severity,
+            message: `Memory usage is ${memoryUsage.toFixed(2)}%`
         })
     }
 

@@ -89,11 +89,6 @@ else
 fi
 
 
-# NODE_VERSION=$(node -v)
-
-# echo "[3/8] Node.js detected: $NODE_VERSION"
-
-
 
 
 #---------------------------

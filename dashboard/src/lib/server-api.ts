@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 
-
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3456/api";
 
@@ -37,3 +36,10 @@ export async function serverApi<T>(
 
   return response.json() as Promise<T>;
 }
+
+
+
+
+
+
+

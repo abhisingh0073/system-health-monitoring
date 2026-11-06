@@ -1,5 +1,6 @@
 import { pool } from "../../db";
 import { emitAlertCreated, emitAlertResolved } from "../../socket/emitter";
+import { isServerInMaintenance } from "../maintenance.service";
 
 
 export async function getServerUserId(serverId:string): Promise<string> {
@@ -50,6 +51,13 @@ export async function createAlert({serverId, userId, alertType, severity, messag
     message: string;
     serviceName?: string;
   }){
+
+
+    if (await isServerInMaintenance(serverId)) {
+        return;
+    }
+    
+
     const result = await pool.query(
         `INSERT INTO alerts (server_id, alert_type, service_name, severity, message, status)
         VALUES ($1, $2, $3, $4, $5, 'active') RETURNING *
@@ -64,28 +72,6 @@ export async function createAlert({serverId, userId, alertType, severity, messag
     return alert;
 }
 
-
-
-// export async function resolveAlert({alertId, userId}: {
-//     alertId: number;
-//     userId: string;
-//   }){
-//     const result = await pool.query(
-//         ` UPDATE alerts SET status = 'resolved',
-//           resolved_at = NOW()
-//           WHERE id=$1
-//           RETURNING *
-//         `, [alertId]
-//     );
-
-//     const alert = result.rows[0];
-
-//     if(alert){
-//         emitAlertResolved(alert, userId);
-//     }
-
-//     return alert;
-// }
 
 
 
