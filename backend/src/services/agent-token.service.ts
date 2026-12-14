@@ -7,11 +7,7 @@ interface ServerAgentInfo{
 }
 
 
-export async function saveAgentToken(serverId: string, hashAgentToken: string): Promise<void> {
-            await pool.query(`UPDATE servers SET  agent_token_hash = $1 WHERE
-                id = $2`, [hashAgentToken, serverId]);
 
-}
 
 
 export async function getServerIdByAgentToken( agentToken: string): Promise<ServerAgentInfo| undefined> {
@@ -20,7 +16,7 @@ export async function getServerIdByAgentToken( agentToken: string): Promise<Serv
 
     const result = await pool.query(
         `SELECT id, user_id
-           FROM servers 
+           FROM servers
            WHERE agent_token_hash = $1
             AND lifecycle_status = 'active'
            `, [agentTokenHash]
@@ -32,11 +28,13 @@ export async function getServerIdByAgentToken( agentToken: string): Promise<Serv
 
     return result.rows[0];
 }
- 
+
+
 
 export async function removeAgentToken( serverId: string): Promise<void> {
-    await pool.query(`UPDATE servers SET agent_token_hash = NULL WHERE id = $1`, [serverId]);
+    await pool.query(`UPDATE servers SET agent_token_hash = NULL, agent_token_created_at = NULL WHERE id = $1`, [serverId]);
 }
+
 
 
 

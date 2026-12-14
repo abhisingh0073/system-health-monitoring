@@ -7,9 +7,9 @@ import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { success } from "zod";
 
 export async function UserRegisterController(req: Request, res: Response):Promise<void>{
-   
+
     const result = RegisterUserSchema.safeParse(req.body);
-    
+
     if(!result.success){
         res.status(400).json({
             success: false,
@@ -19,7 +19,7 @@ export async function UserRegisterController(req: Request, res: Response):Promis
 
         return;
     }
-            
+
     const { name, email, password } = result.data;
 
     try{
@@ -28,17 +28,12 @@ export async function UserRegisterController(req: Request, res: Response):Promis
         const existingUser = await userExistsByEmail(email);
         if(existingUser){
             res.status(409).json({
-                success: false, 
+                success: false,
                 message: "User with this email Already exists"
                 });
 
             return;
         }
-    
-        // if(!validateEmail(email)){
-        //     res.status(400).json({ success: false, message: "Invalid email format" });
-        //     return;
-        // }
 
 
         // hashing password
@@ -48,12 +43,12 @@ export async function UserRegisterController(req: Request, res: Response):Promis
         const user = await registerUser(name, email, hashedPassword);
 
         res.status(201).json({
-            success: true, 
-            message: "User registered successfully", 
-            data: { 
-                user: { 
-                    id: user.id, 
-                    name: user.name, 
+            success: true,
+            message: "User registered successfully",
+            data: {
+                user: {
+                    id: user.id,
+                    name: user.name,
                     email: user.email}}});
 
     } catch(error){
@@ -67,7 +62,7 @@ export async function UserRegisterController(req: Request, res: Response):Promis
 
 export async function userLoginController(req: Request, res: Response):Promise<any> {
     const result = LoginUserSchema.safeParse(req.body);
-    
+
     if(!result.success){
         res.status(400).json({
             success: false,
@@ -78,14 +73,14 @@ export async function userLoginController(req: Request, res: Response):Promise<a
     }
 
     const {email, password} = result.data;
-    
+
     try{
         const user = await getUserByEmail(email);
         if(!user){
             res.status(401).json({success: false, message: "Email or Password is Not Correct"});
             return;
         }
-        
+
         const isMatched = await comparePassword(password, user.password);
 
         if(!isMatched){
@@ -100,7 +95,7 @@ export async function userLoginController(req: Request, res: Response):Promise<a
         /// generating token using jwt
         const token = generateAccessToken(user.id);
 
-        
+
 
         // setup of cookies for validation
         res.cookie("access_token", token, {

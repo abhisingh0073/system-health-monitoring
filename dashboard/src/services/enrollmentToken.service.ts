@@ -11,8 +11,11 @@ export interface EntrollementTokenResponse{
   installCommand: string;
 }
 
-export async function generateEnrollmentToken() {
-  return api.post<EntrollementTokenResponse>("/enrollment", {});
+interface EnrollmentInput{
+  name: string | null;
+  groupId: string | null;
 }
 
-
+export async function generateEnrollmentToken(data: EnrollmentInput) {
+  return api.post<EntrollementTokenResponse>("/enrollment", {data});
+}

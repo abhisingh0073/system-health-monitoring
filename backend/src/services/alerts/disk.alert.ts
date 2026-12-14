@@ -1,5 +1,3 @@
-import { cpuUsage } from "node:process";
-import { ALERT_CONFIG } from "./alert.config";
 import {
   getServerUserId,
   getActiveAlert,
@@ -19,7 +17,7 @@ export async function evaluateDiskAlert(
     disk_critical_threshold: number,
   }
 ) {
-  
+
   const alertType = "HIGH_DISK";
   let severity: "warning" | "critical" | null = null;
 

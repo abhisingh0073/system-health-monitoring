@@ -1,8 +1,6 @@
 import { Server as SocketIOServer } from "socket.io";
 import { Server as HTTPServer } from "http";
 import { SOCKET_EVENTS } from "./events";
-import * as cookie from "cookie";
-import { parse } from "cookie";
 import jwt from "jsonwebtoken";
 
 let io: SocketIOServer;
@@ -18,8 +16,8 @@ export function initializeSocket(server: HTTPServer): SocketIOServer{
             allowedHeaders: ["Content-Type", "Authorization"],
         },
     });
-    
-  
+
+
 
     io.use((socket, next) => {
         try{
@@ -54,7 +52,7 @@ export function initializeSocket(server: HTTPServer): SocketIOServer{
 
 
     io.on(SOCKET_EVENTS.CONNECTION, (socket) => {
-        
+
         const userId = socket.data.userId;
         socket.join(`user:${userId}`);
 
@@ -82,12 +80,3 @@ export function getIO(){
 
     return io;
 }
-
-
-
-
-
-
-
-
-

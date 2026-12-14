@@ -13,17 +13,46 @@ export interface ServiceStatus {
 
 
 
-export async function postServices(
-  serverId: string,
-  userId: string,
-  services: ServiceStatus[]
-): Promise<void> {
+export async function postServices( serverId: string, userId: string, services: ServiceStatus[]): Promise<void> {
+  const client = await pool.connect();
+
+  let authenticatedUserId: string | null = null;
+  let transactionStarted = false;
+
   try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    const serverResult = await client.query(
+      `SELECT lifecycle_status, user_id
+       FROM servers
+       WHERE id = $1
+       FOR UPDATE
+      `, [serverId]
+    );
+
+    if(serverResult.rows.length === 0){
+      throw new Error("SERVER_NOT_FOUND");
+    }
+
+    const server = serverResult.rows[0];
+
+    if(server.lifecycle_status !== "active"){
+      throw new Error("SERVER_NOT_ACTIVE");
+    }
+
+    if(!server.user_id || server.user_id !== userId){
+      throw new Error("SERVER_OWNER_MISMATCH");
+    }
+
+    authenticatedUserId = server.user_id;
+
+
     for (const service of services) {
 
       const status = getServiceStatus(service);
 
-      await pool.query(
+      await client.query(
         `
         INSERT INTO services (
           server_id,
@@ -63,13 +92,45 @@ export async function postServices(
         ]
       );
 
-      await evaluateServiceAlert(
-        serverId,
-        userId,
-        service.service,
-        status
-      );
     }
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+
+
+
+  } catch (error) {
+    if(transactionStarted){
+      try{
+        await client.query("ROLLBACK");
+      } catch(rollbackError){
+        console.error("Servic transaction rollback failed:", rollbackError);
+      }
+    }
+    console.error("Failed to save services:", error);
+    throw error;
+
+  } finally{
+    client.release();
+  }
+
+
+  if(!authenticatedUserId){
+    throw new Error("Service ingestion did not complete.");
+  }
+
+
+  for(const service of services){
+    const status = getServiceStatus(service);
+
+    await evaluateServiceAlert(
+      serverId,
+      userId,
+      service.service,
+      status
+    );
+  }
+
 
     const monitoredResult = await pool.query(
       `
@@ -95,10 +156,6 @@ export async function postServices(
       },
       userId
     );
-  } catch (error) {
-    console.error("Failed to save services:", error);
-    throw error;
-  }
 }
 
 
@@ -218,4 +275,3 @@ export async function updateServiceMonitoring(
 
   return service;
 }
-

@@ -4,6 +4,7 @@ import type { AuthenticatedRequest } from "../middleware/auth.middleware";
 import {
   addServerToGroup,
     createGroup,
+    createGroupFromAddServer,
     deleteGroup,
     DuplicateGroupNameError,
     getAllGroups,
@@ -187,7 +188,68 @@ export async function createGroupController(
             group,
         });
 
-        
+
+    } catch (error: unknown) {
+        if (error instanceof DuplicateGroupNameError) {
+            res.status(409).json({
+                success: false,
+                message: "A group with this name already exists.",
+            });
+            return;
+        }
+
+        // Replace with your application's structured logger if available.
+        console.error("Failed to create server group", {
+            error,
+            userId,
+        });
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to create group. Please try again later.",
+        });
+    }
+}
+
+
+
+
+export async function createGroupControllerForAddServer( req: AuthenticatedRequest, res: Response
+): Promise<void> {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+        res.status(401).json({
+            success: false,
+            message: "Authentication required.",
+        });
+        return;
+    }
+
+    const {serverName} = req.body;
+
+
+    const name = typeof serverName === "string" ? serverName.trim() : "";
+
+    if (name.length < 1 || name.length > 80) {
+        res.status(400).json({
+            success: false,
+            message: "Group name must contain between 1 and 80 characters.",
+        });
+        return;
+    }
+
+
+    try {
+        const group = await createGroupFromAddServer(name, userId);
+
+        res.status(201).json({
+            success: true,
+            message: "Group created successfully.",
+            data: group,
+        });
+
+
     } catch (error: unknown) {
         if (error instanceof DuplicateGroupNameError) {
             res.status(409).json({
@@ -251,7 +313,7 @@ export async function deleteGroupController( req: AuthenticatedRequest, res: Res
       message: `${deletedCount} group(s) deleted successfully.`,
       deletedCount,
     });
-    
+
   } catch (error) {
     console.error("Error deleting groups:", error);
 
@@ -323,14 +385,9 @@ export async function getGroupControllerDetail( req: AuthenticatedRequest, res: 
 
 
 
-
-
-
-
-
 export async function updateGroupDetailsController( req: AuthenticatedRequest, res: Response): Promise<void> {
-    
-  
+
+
   const userId = req.user?.userId;
 
     if (!userId) {
@@ -358,8 +415,8 @@ export async function updateGroupDetailsController( req: AuthenticatedRequest, r
       });
       return;
     }
-  
-  
+
+
   try {
 
 
@@ -512,8 +569,6 @@ export async function getAvailableServerController(
 
 
 
-
-
 export async function addServerToGroupController( req: AuthenticatedRequest, res: Response ): Promise<void> {
   const userId = req.user?.userId;
 
@@ -565,7 +620,7 @@ export async function addServerToGroupController( req: AuthenticatedRequest, res
       message: "Servers added to group successfully.",
       servers: assignedServers,
     });
-    
+
   } catch (error: unknown) {
     if (error instanceof Error && error.message === "GROUP_NOT_FOUND") {
       res.status(404).json({
@@ -641,7 +696,7 @@ export async function removeServerFromGroupController(req: AuthenticatedRequest,
       success: false,
       message: "Provide a non-empty array of unique, valid server IDs.",
     });
-    
+
     return;
   }
 
@@ -673,6 +728,3 @@ export async function removeServerFromGroupController(req: AuthenticatedRequest,
     });
   }
 }
-
-
-

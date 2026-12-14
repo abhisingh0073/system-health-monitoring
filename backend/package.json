@@ -4,22 +4,28 @@
   "description": "",
   "main": "server.ts",
   "scripts": {
-    "start": "ts-node src/server.ts",
-    "dev": "nodemon src/server.ts"
+    "dev:server": "tsx watch src/server.ts",
+    "dev:email-worker": "tsx watch src/workers/email.worker.ts",
+    "dev:dispatcher": "tsx watch src/workers/outbox-dispatcher.worker.ts",
+    "dev": "concurrently -k -n API,EMAIL,DISPATCHER \"npm:dev:server\" \"npm:dev:email-worker\" \"npm:dev:dispatcher\""
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "bullmq": "^6.7.5",
     "cookie": "^2.0.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
+    "google-auth-library": "^11.3.3",
+    "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.22.0",
+    "resend": "^6.38.0",
     "socket.io": "^4.8.3",
     "zod": "^4.4.3"
   },
@@ -31,8 +37,10 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.0.0",
     "@types/pg": "^8.20.0",
+    "concurrently": "^10.0.7",
     "nodemon": "^3.1.14",
     "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   }
 }

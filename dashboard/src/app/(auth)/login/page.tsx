@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { login } from "@/services/auth.service";
+import { GoogleDocFreeIcons } from "@hugeicons/core-free-icons";
+import GoogleLoginButton from "@/components/auth/GoogleLoginButton";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,6 +34,49 @@ export default function LoginPage() {
       setLoading(false);
     }
   }
+
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthError = params.get("oauth_error");
+
+    if (!oauthError) return;
+
+    const errorMessages: Record<string, string> = {
+        invalid_oauth_state:
+            "Your Google login session expired or is invalid. Please try again.",
+
+        google_authorization_failed:
+            "Google authorization was cancelled or failed.",
+
+        missing_authorization_code:
+            "Google did not return an authorization code. Please try again.",
+
+        missing_google_id_token:
+            "Google authentication failed. Please try again.",
+
+        invalid_google_account:
+            "Unable to verify your Google account.",
+
+        account_already_exists:
+            "An account with this email already exists. Please sign in using your password.",
+
+        google_authentication_failed:
+            "Google login failed. Please try again.",
+    };
+
+    setError(
+        errorMessages[oauthError] ||
+        "Something went wrong during Google login."
+    );
+
+    // Remove the error parameter from the URL.
+    window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname
+    );
+}, []);
 
   return (
     <main className="max-h-screen flex items-center justify-center px-4 py-12 bg-transparent text-neutral-100">
@@ -140,6 +185,10 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+       <div className="border-t mt-5 mb-5 border-[var(--border)]"/>
+
+       <GoogleLoginButton/>
 
         {/* Footer */}
         <p className="mt-6 text-center text-sm text-neutral-400">

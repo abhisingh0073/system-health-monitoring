@@ -1,4 +1,3 @@
-import { ALERT_CONFIG } from "./alert.config";
 import { createAlert, getActiveAlert, getServerUserId, resolveAlert } from "./alert.helper";
 
 
@@ -8,10 +7,10 @@ export async function evaluateMemoryAlert(userId: string, serverId:string, memor
     memory_warning_threshold: number,
     memory_critical_threshold: number,
 }) {
-    
+
     const alertType = "HIGH_MEMORY";
     let severity: "warning" | "critical" | null = null;
-  
+
     if(memoryUsage >= threshold.memory_critical_threshold){
       severity = "critical";
     } else if(memoryUsage >= threshold.memory_warning_threshold){
@@ -21,7 +20,7 @@ export async function evaluateMemoryAlert(userId: string, serverId:string, memor
     const activeAlert = await getActiveAlert(serverId, alertType);
 
     if(severity !== null){
-        
+
         if(activeAlert){
             return;
         }

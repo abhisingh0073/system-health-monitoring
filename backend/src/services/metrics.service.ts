@@ -1,4 +1,3 @@
-import { resolve } from 'node:dns';
 import { pool } from '../db';
 import { emitMetricsUpdated } from '../socket/emitter';
 import { getActiveAlert, resolveAlert } from './alerts/alert.helper';
@@ -10,7 +9,6 @@ import { claimPendingAgentCommand } from './agentVersion.service';
 import { AgentDiagnostics, SendMetricsResponse } from '../types/metrics';
 import { getServerAlertThresholds } from './alerts/alert-thresholds.service';
 import { isServerInMaintenance } from './maintenance.service';
-
 
 
 
@@ -30,27 +28,45 @@ export async function postMetrics(serverId: string,
 
     let metricsResult;
     let command;
+    let transactionStarted = false;
 
     try{
         await client.query("BEGIN");
+        transactionStarted = true;
 
         const serverResult = await client.query(
-            `SELECT lifecycle_status
+            `SELECT lifecycle_status, user_id
               FROM servers
               WHERE id = $1
               FOR UPDATE
             `, [serverId]
         );
 
-        if(serverResult.rows.length == 0 || 
-            serverResult.rows[0].lifecycle_status !== "active"
-        ){
-            const error = new Error("SERVER_NOT_ACTIVE");
+        if(serverResult.rows.length == 0){
+            const error = new Error("SERVER_NOT_FOUND");
             error.name = "ServerNotActiveError";
             throw error;
         }
 
 
+        const server = serverResult.rows[0];
+
+
+        if(serverResult.rows[0].lifecycle_status !== "active"){
+            const error = new Error("SERVER_NOT_ACTIVE");
+            error.name = "ServerNotActiveError";
+            throw error;
+        }
+
+        if (!server.user_id || server.user_id !== userId) {
+            const error = new Error("SERVER_OWNER_MISMATCH");
+            error.name = "ServerOwnerMismatchError";
+            throw error;
+        }
+
+
+
+        // saving metrics
         metricsResult = await client.query(
           `INSERT INTO metrics
             ( server_id, cpu_usage, memory_usage, disk_usage, uptime_seconds, network_in, network_out )
@@ -66,7 +82,7 @@ export async function postMetrics(serverId: string,
                 ]);
 
 
-        // adding agent_diagnostics
+        // save agent_diagnostics
         await client.query(
             `INSERT INTO agent_diagnostics (
                 server_id,
@@ -80,7 +96,7 @@ export async function postMetrics(serverId: string,
                 updated_at
             )
             VALUES ($1, $2, $3, $4, NOW(), NOW(), $5, $6, NOW())
-        
+
             ON CONFLICT (server_id)
             DO UPDATE SET
                 agent_status = EXCLUDED.agent_status,
@@ -101,16 +117,15 @@ export async function postMetrics(serverId: string,
                 diagnostics.error_count,
             ]
         );
-             
+
+
         // updating server is live and last seen time
-        const serverUpdateResult = await client.query(
-            "UPDATE servers SET agent_version = $1, last_seen = NOW(), status = 'online' WHERE id = $2 RETURNING user_id", [agentVersion, serverId]);
+         await client.query(
+            "UPDATE servers SET agent_version = $1, last_seen = NOW(), status = 'online' WHERE id = $2 ", [agentVersion, serverId]);
 
-        if(serverUpdateResult.rows.length === 0){
-            throw new Error("SERVER_NOT_FOUND");
-        }
 
-            // updating agent command status that is processing to completed in database
+
+        // updating agent command status that is processing to completed in database
         await client.query(
             `UPDATE agent_commands
               SET status = 'completed',
@@ -127,17 +142,22 @@ export async function postMetrics(serverId: string,
 
         await client.query("COMMIT");
 
-        
+        transactionStarted = false;
+
+
     } catch (error) {
-        try {
-            await client.query("ROLLBACK");
-        } catch (rollbackError) {
-            console.error("Transaction rollback failed:", rollbackError);
+        if(transactionStarted){
+            try {
+                await client.query("ROLLBACK");
+            } catch (rollbackError) {
+                console.error("Transaction rollback failed:", rollbackError);
+            }
+
         }
-    
+
         console.error("Error inserting metrics:", error);
         throw error;
-        
+
     } finally {
         client.release();
     }
@@ -152,7 +172,7 @@ export async function postMetrics(serverId: string,
             userId,
         })
     }
-    
+
     // Sending live data to the frontend via socket.io
     emitMetricsUpdated({
         serverId,
@@ -170,15 +190,15 @@ export async function postMetrics(serverId: string,
     if(!(await isServerInMaintenance(serverId))){
 
         // evaluating alert based on the threshold if(cpuUsage >= 80)
-    
+
         const thresholds = await getServerAlertThresholds(serverId); // getting threshold setting data from database
-        
+
         await evaluateCpuAlert(userId, serverId, cpuUsage, thresholds.cpu);
         await evaluateMemoryAlert(userId, serverId, memoryUsage, thresholds.memory);
         await evaluateDiskAlert(userId, serverId, diskUsage, thresholds.disk);
-        
+
     }
-    
+
 
 
     command = await claimPendingAgentCommand(serverId);

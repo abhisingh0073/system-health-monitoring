@@ -117,7 +117,7 @@ export async function createGroup( input: CreateGroupInput, userId: string): Pro
             server_count: 0,
             settings: normalizeSettings(settings),
         };
-        
+
     } catch (error: unknown) {
         try {
             await client.query("ROLLBACK");
@@ -141,6 +141,44 @@ export async function createGroup( input: CreateGroupInput, userId: string): Pro
         client.release();
     }
 }
+
+
+
+export async function createGroupFromAddServer(name: string, userId: string){
+
+  const trimmedName = name.trim();
+
+  if(!trimmedName){
+    throw new Error("Group name is required");
+  }
+
+  if(trimmedName.length > 80){
+    throw new Error("Group name cannot exceed 80 characters.");
+  }
+
+  const input: CreateGroupInput = {
+    name: trimmedName,
+    settings: {
+      cpu_warning_threshold: 80,
+      cpu_critical_threshold: 95,
+      memory_warning_threshold: 80,
+      memory_critical_threshold: 95,
+      disk_warning_threshold: 85,
+      disk_critical_threshold: 95,
+      offline_timeout_seconds: 120,
+    },
+  };
+
+  const group = await createGroup(input, userId);
+
+  return {
+    id: group.id,
+    name: group.name,
+  };
+
+
+}
+
 
 
 export async function getAllGroups(userId: string) {
@@ -207,7 +245,6 @@ export async function getAllGroups(userId: string) {
 
 
 
-
 export async function deleteGroup(userId: string, groupIds: string[]): Promise<number> {
   if (groupIds.length === 0) {
     return 0;
@@ -229,9 +266,8 @@ export async function deleteGroup(userId: string, groupIds: string[]): Promise<n
 
 
 
-
 export async function getGroupDetail( userId: string, groupId: string) {
-  
+
   const groupResult = await pool.query(
     `
     SELECT
@@ -325,8 +361,6 @@ export async function getGroupDetail( userId: string, groupId: string) {
     servers,
   };
 }
-
-
 
 
 
@@ -606,7 +640,6 @@ export async function updateGroupDetails(
 
 
 
-
 export async function getAvailableServer(userId: string) {
   const result = await pool.query(
     `
@@ -625,8 +658,6 @@ export async function getAvailableServer(userId: string) {
 
   return result.rows;
 }
-
-
 
 
 
@@ -728,8 +759,6 @@ export async function addServerToGroup(
 
 
 
-
-
 export async function removeServersFromGroup(
   userId: string,
   groupId: string,
@@ -823,4 +852,3 @@ export async function removeServersFromGroup(
     client.release();
   }
 }
-

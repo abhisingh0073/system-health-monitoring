@@ -66,41 +66,6 @@ export async function createServerConfigurationHistory(
 
 
 
-// export async function getServerConfigurationHistory(
-//     serverId: string,
-//     userId: string,
-//     limit = 20,
-//     offset = 0
-// ) {
-//     const result = await pool.query(
-//         `SELECT
-//             h.id,
-//             h.server_id,
-//             h.server_name_snapshot,
-//             h.changed_by,
-//             h.action,
-//             h.old_value,
-//             h.new_value,
-//             h.description,
-//             h.created_at
-//          FROM server_configuration_history h
-//          INNER JOIN servers s ON s.id = h.server_id
-//          WHERE h.server_id = $1
-//            AND s.user_id = $2
-//          ORDER BY h.created_at DESC
-//          LIMIT $3 OFFSET $4`,
-//         [serverId, userId, limit, offset]
-//     );
-
-//     return result.rows;
-// }
-
-
-
-
-
-
-
 function validateHistoryFilter(filter: HistoryFilter) {
     const { from, to, timeZone } = filter;
 

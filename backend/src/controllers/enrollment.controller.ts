@@ -7,7 +7,9 @@ export async function generateEnrollmentTokenConroller(req: AuthenticatedRequest
     try{
         const userId = req.user!.userId;
 
-        const result = await createEnrollmentToken(userId);
+        const { data } = req.body;
+
+        const result = await createEnrollmentToken(userId, data);
 
         res.status(201).json({
             success: true,
@@ -19,7 +21,7 @@ export async function generateEnrollmentTokenConroller(req: AuthenticatedRequest
             },
             installCommand: `curl -fsSl http://localhost:3456/downloads/install.sh | sudo bash -s -- ${result.token}`,
         });
-        
+
     } catch(error){
         console.error("Failed to generate enrollement token");
 
@@ -33,7 +35,7 @@ export async function generateEnrollmentTokenConroller(req: AuthenticatedRequest
 
 
 export async function connectServerController(req:Request, res:Response): Promise<void> {
-    
+
     const {token, hostname, ipAddress, osName, agentVersion} = req.body;
 
     if(!token || !hostname || !ipAddress || !osName || !agentVersion){
@@ -53,14 +55,14 @@ export async function connectServerController(req:Request, res:Response): Promis
                                 agentToken: result.agentToken,
                              }
                         });
-        
+
     } catch(error){
         console.log("server enrollement failed:", error);
 
-        res.status(400).json({success: false, 
-            message: 
-                error instanceof Error 
-                ? error.message 
+        res.status(400).json({success: false,
+            message:
+                error instanceof Error
+                ? error.message
                 : "Server enrollment failed"});
     }
 }

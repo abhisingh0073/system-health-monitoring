@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft} from "lucide-react";
+import { ArrowLeft, Folder} from "lucide-react";
 import { getServerById, getServerMetrics, getServerServices } from "@/services/server.service";
 import type { AggregatedMetric } from "@/types/metrics";
 import type { Server } from "@/types/server";
@@ -17,7 +17,7 @@ async function getData(
     const [serverResponse, metricsResponse, servicesResponse] = await Promise.all([
       getServerById(id),
       getServerMetrics(id, "24h"),
-      getServerServices(id).catch(() => ({ data: [] as Service[] })), 
+      getServerServices(id).catch(() => ({ data: [] as Service[] })),
     ]);
 
     return {
@@ -43,13 +43,13 @@ export default async function ServerDetailPage({params}: {
   }
 
   const { server, metrics, services } = data;
- 
+
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between">
         {/* Back link */}
-  
+
         <Link
           href="/servers"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
@@ -59,11 +59,44 @@ export default async function ServerDetailPage({params}: {
         </Link>
 
         <div className="flex gap-2">
+          {server.group_name && (
+              <Link
+              href={`/groups/${server.group_id}`}
+              >
+              <span className="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm border-[var(--border)] ">
+                <Folder size={15} />
+                {server.group_name}
+              </span>
+
+              </Link>
+          )}
+
           <AgentUpdateButton serverId={id} />
           <SettingTriggerButton serverId={id}/>
         </div>
-       
+
+
       </div>
+
+
+
+
+      <div>
+  <p className="text-sm text-[var(--text-secondary)]">
+    Server Group
+  </p>
+
+  {server.group_name ? (
+    <span className="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
+      <Folder size={15} />
+      {server.group_name}
+    </span>
+  ) : (
+    <span className="text-sm text-[var(--text-secondary)]">
+      Not assigned to any group
+    </span>
+  )}
+</div>
 
 
       <LiveServerDetail

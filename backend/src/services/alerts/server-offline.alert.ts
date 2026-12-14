@@ -1,4 +1,3 @@
-import { off } from "node:cluster";
 import { createAlert, getActiveAlert, resolveAlert } from "./alert.helper";
 import { ALERT_CONFIG } from "./alert.config";
 
@@ -6,7 +5,7 @@ import { ALERT_CONFIG } from "./alert.config";
 
 
 export async function evaluateOfflineServerAlert(serverId: string, userId: string, offline: boolean) {
-    
+
     const alertType = "SERVER_OFFLINE";
     const config = ALERT_CONFIG.SERVER_OFFLINE;
 
@@ -15,8 +14,8 @@ export async function evaluateOfflineServerAlert(serverId: string, userId: strin
     if(offline){
 
         if(activeAlert) return;
-    
-    
+
+
         await createAlert({
             serverId,
             userId,
@@ -24,7 +23,7 @@ export async function evaluateOfflineServerAlert(serverId: string, userId: strin
             severity: config.severity,
             message: "Server is offline",
         });
-    
+
         return;
     }
 
@@ -36,5 +35,5 @@ export async function evaluateOfflineServerAlert(serverId: string, userId: strin
         });
     }
 
-    
+
 }

@@ -12,6 +12,19 @@ export async function createServerGroup(name: string, settings: GroupSettings): 
   return response.group;
 }
 
+
+export async function createNewGroupFromAddServer(name: string){
+  const response = await api.post<{
+    success: boolean;
+    message: string;
+    data: {
+      id: string;
+      name: string;
+    };
+  }>("/groups/create-server-group-for-addserver", {serverName: name});
+  return response;
+}
+
 export async function deleteSelectedGroup(groupIds: string[]){
   return await api.delete(`/groups/group-delete`, { groupIds });
 }
@@ -35,7 +48,7 @@ export function getAvailableServers(): Promise<AvailableServersResponse>{
 
 export async function addServers(groupId: string, servers: string[]): Promise<void>{
    await api.put<void>(`/groups/${encodeURIComponent(groupId)}/add-server`, {servers});
-  
+
 }
 
 

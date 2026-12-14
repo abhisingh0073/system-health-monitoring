@@ -3,9 +3,10 @@
 import { generateEnrollmentToken } from "@/services/enrollmentToken.service";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Copy, Check } from "lucide-react"; // Imported status feedback icons
+import { Copy, Check, Plus } from "lucide-react"; // Imported status feedback icons
 import { useSocketData } from "@/providers/SocketContext";
 import { EnrollmentConnectedEvent } from "@/types/enrollmentConnect";
+import { createNewGroupFromAddServer } from "@/lib/group-api";
 
 export default function AddServerPage() {
   const router = useRouter();
@@ -21,13 +22,27 @@ export default function AddServerPage() {
 
   const { enrollmentConnected } = useSocketData();
 
+  const [serverName, setServerName] = useState("");
+  const [selectedGroupId, setSelectedGroupId] = useState("");
+  const [groups, setGroups] = useState<{id: string, name: string}[]>([]);
+
+  const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [newGroupName, setNewGroupName] = useState("");
+
+
 
   async function handleGenerateToken(){
     try{
         setLoading(true);
         setError("");
 
-        const response = await generateEnrollmentToken();
+        const data = {
+          name: serverName.trim() || null,
+          groupId: selectedGroupId || null,
+        }
+
+        const response = await generateEnrollmentToken(data);
+
         if(!response.success) {
            throw new Error(response.message);
         }
@@ -36,7 +51,7 @@ export default function AddServerPage() {
         setInstallCommand(response.installCommand);
         setEnrollmentId(response.data.enrollmentId)
 
-        
+
     } catch(error){
         setError(error instanceof Error ? error.message : "Failed to generate enrollment token");
 
@@ -44,9 +59,6 @@ export default function AddServerPage() {
         setLoading(false);
     }
   }
-
- 
-
 
 
     async function handleCopy(data: string | null, type: "token" | "command"){
@@ -58,16 +70,48 @@ export default function AddServerPage() {
         setTokenCopied(true);
         setTimeout(() => setTokenCopied(false), 2000);
       }
-      
+
       if(type === "command"){
         setCommandCopied(true);
         setTimeout(() => setCommandCopied(false), 2000);
       }
-     
+
     } catch(err){
       console.error("Failed to copy text: ", err);
     }
   }
+
+
+  async function handleCreateGroup(){
+    const name = newGroupName.trim();
+
+    if(!name) return;
+
+    try{
+
+      setError("");
+
+      const existingGroup = groups.find((group) => group.name.toLowerCase() === name.toLowerCase());
+      if(existingGroup){
+        setError("A group with this name already exists.");
+        return;
+      }
+
+      const newGroup = await createNewGroupFromAddServer(name);
+
+      setGroups((current) => [...current, newGroup.data]);
+      setSelectedGroupId(newGroup.data.id);
+
+      setNewGroupName("");
+      setShowCreateGroup(false);
+
+    } catch(error){
+      setError( error instanceof Error ? error.message : "Failed to create group.")
+    }
+
+  }
+
+
 
 
   useEffect(() => {
@@ -84,7 +128,6 @@ export default function AddServerPage() {
 
 
 
- 
 
   return (
     <main className="space-y-6">
@@ -97,6 +140,8 @@ export default function AddServerPage() {
         >
           ← Back
         </button>
+
+
 
         <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
           Add Server
@@ -126,6 +171,157 @@ export default function AddServerPage() {
           </p>
         </div>
 
+
+
+
+       {/* SERVER CONFIGURATION  */}
+
+        <div className="mb-8 space-y-5">
+
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              Server configuration
+            </h3>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Give your server a recognizable name and optionally organize it into a group.
+            </p>
+          </div>
+
+          {/* Server Name */}
+          <div className="space-y-2">
+            <label
+              htmlFor="serverName"
+              className="block text-sm font-medium text-[var(--text-primary)]"
+            >
+              Server name
+            </label>
+
+            <input
+              id="serverName"
+              type="text"
+              value={serverName}
+              onChange={(e) => setServerName(e.target.value)}
+              placeholder="e.g. Production API Server"
+              maxLength={100}
+              disabled={!!token}
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 disabled:opacity-60"
+            />
+
+            <p className="text-xs text-[var(--text-secondary)]">
+              Choose a name that helps you identify this server easily.
+            </p>
+          </div>
+
+          {/* Server Group */}
+          <div className="space-y-2">
+            <label
+              htmlFor="serverGroup"
+              className="block text-sm font-medium text-[var(--text-primary)]"
+            >
+              Server group
+              <span className="ml-2 text-xs font-normal text-[var(--text-secondary)]">
+                Optional
+              </span>
+            </label>
+
+            <select
+              id="serverGroup"
+              value={selectedGroupId}
+              onChange={(e) => setSelectedGroupId(e.target.value)}
+              disabled={!!token}
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] disabled:opacity-60"
+            >
+              <option value="">No group</option>
+
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+
+            {selectedGroupId && (
+              <div className="flex items-center gap-2 text-xs text-[var(--green)]">
+                <Check size={13} />
+                Server will be assigned to{" "}
+                {groups.find((g) => g.id === selectedGroupId)?.name}
+              </div>
+            )}
+          </div>
+
+          {/* Create Group */}
+          {!showCreateGroup ? (
+            <button
+              type="button"
+              disabled={!!token}
+              onClick={() => setShowCreateGroup(true)}
+              className="inline-flex items-center gap-2 text-sm font-medium text-[var(--accent)] hover:underline disabled:opacity-50"
+            >
+              <span className="text-lg">+</span>
+              Create a new group
+            </button>
+          ) : (
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-4 space-y-3">
+
+              <div>
+                <h4 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Create server group
+                </h4>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Create a group and select it for this server.
+                </p>
+              </div>
+
+              <input
+                type="text"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleCreateGroup();
+                  }
+                }}
+                placeholder="e.g. Production"
+                maxLength={80}
+                autoFocus
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              />
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCreateGroup(false);
+                    setNewGroupName("");
+                  }}
+                  className="rounded-lg px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface)]"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCreateGroup}
+                  disabled={!newGroupName.trim()}
+                  className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Create group
+                </button>
+              </div>
+            </div>
+          )}
+
+          {groups.length > 0 && (
+            <p className="text-xs text-[var(--text-secondary)]">
+              {groups.length} group(s) available in this form.
+            </p>
+          )}
+
+        </div>
+
+
+
         {/* Step 1 */}
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-3">
@@ -144,7 +340,7 @@ export default function AddServerPage() {
             </div>
           )}
 
-          {!token ? 
+          {!token ?
             (
           <button
             type="button"
@@ -160,7 +356,7 @@ export default function AddServerPage() {
                   <p className="text-xs text-[var(--text-secondary)]">
                       Enrollment token
                   </p>
-                  
+
                   {/* Dynamic Copy Button */}
                   <button
                     type="button"
@@ -191,7 +387,7 @@ export default function AddServerPage() {
         {/* Step 2 */}
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-3">
-            <span className={`flex h-7 w-7 items-center justify-center rounded-full border text-sm font-medium 
+            <span className={`flex h-7 w-7 items-center justify-center rounded-full border text-sm font-medium
               ${installCommand ? "bg-[var(--accent)]" : "bg-[var(--surface)]"} border-[var(--border)]`}>
               2
             </span>
@@ -257,12 +453,12 @@ export default function AddServerPage() {
             <span className={`flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] text-sm font-medium ${token && "bg-[var(--acent)]"}`}>
               3
             </span>
-        
+
             <h3 className="text-sm font-medium">
               {connected ? "Server connected" : "Waiting for server"}
             </h3>
           </div>
-        
+
           <div className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
               <span
@@ -272,7 +468,7 @@ export default function AddServerPage() {
                     : "bg-[var(--yellow)] animate-pulse"
                 }`}
               />
-        
+
               <span>
                 {!token
                   ? "Generate a token first"
@@ -281,13 +477,13 @@ export default function AddServerPage() {
                   : "Waiting for the monitoring agent to connect..."}
               </span>
             </div>
-        
+
             {connected && (
               <div>
                 <p className="mt-2 text-xs text-[var(--text-secondary)]">
                   Your server has been successfully connected to the monitoring
                   platform.
-  
+
                 </p>
 
                 <button
@@ -299,8 +495,8 @@ export default function AddServerPage() {
                 </button>
 
               </div>
-             
-        
+
+
             )}
           </div>
         </div>
@@ -311,16 +507,16 @@ export default function AddServerPage() {
           <h3 className="mb-3 text-sm font-medium text-[var(--text-primary)]">
             Important
           </h3>
-        
+
           <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
             <li>
               • The installation command requires sudo/root privileges.
             </li>
-        
+
             <li>
               • This token is valid for 15 minutes. If it expires, generate a new token.
             </li>
-        
+
             <li>
               • Keep the enrollment token private.
             </li>

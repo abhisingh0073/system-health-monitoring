@@ -16,11 +16,13 @@ import alertRouter from "./routes/alert.route";
 import path from "path";
 import agentRouter from "./routes/agent.route";
 import groupRouter from "./routes/group.route";
+import notificationRouter from "./routes/notification-preference.routes";
 
 dotenv.config();
 
 const app = express();
 const server = createServer(app);
+
 
 app.use(
   cors({
@@ -30,6 +32,8 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 )
+
+
 
 app.use(express.json());
 app.use(cookieParser());
@@ -48,6 +52,7 @@ app.use("/api/enrollment", enrollmentRouter);
 app.use("/api/alerts", alertRouter);
 app.use("/api/agent", agentRouter);
 app.use("/api/groups", groupRouter);
+app.use("/api/notifications", notificationRouter);
 
 
 
@@ -72,6 +77,3 @@ async function startServer(){
 
 
 startServer();
-
-
-

@@ -10,6 +10,8 @@ export interface Server {
   id: string;
   hostname: string;
   display_name: string;
+  group_id: string | null;
+  group_name: string | null;
   ip_address: string;
   os_name: string;
   status: ServerStatus;

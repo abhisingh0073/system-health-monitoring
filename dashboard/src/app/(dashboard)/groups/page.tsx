@@ -41,6 +41,7 @@ export default function GroupsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+
   const loadGroups = useCallback(async () => {
     try {
       setError("");
@@ -124,7 +125,7 @@ export default function GroupsPage() {
       setSelected([]);
       setSuccess("Selected groups deleted successfully.");
       await loadGroups();
-      
+
     } catch (err) {
       console.error(err);
       setError("Unable to delete selected groups.");

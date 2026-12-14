@@ -43,7 +43,6 @@ export default function SettingTriggerButton({ serverId }: Props) {
     };
   }, [openSetting]);
 
-  // console.log("Active settings tab:", activeOption);
   return (
     <>
       {/* Settings button */}
@@ -137,7 +136,7 @@ export default function SettingTriggerButton({ serverId }: Props) {
                           ? "border-blue-500 bg-blue-500/10 text-blue-600"
                           : "border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:bg-[var(--surface)]"
                       }`}
-                    >{option}</button> 
+                    >{option}</button>
                 ))}
             </div>
 
@@ -159,15 +158,7 @@ export default function SettingTriggerButton({ serverId }: Props) {
 
             {/* Footer */}
             <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-5 py-3 sm:px-7">
-             
 
-              <button
-                type="button"
-                onClick={() => setOpenSetting(false)}
-                className="ml-auto rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-              >
-                Done
-              </button>
             </footer>
           </section>
         </div>

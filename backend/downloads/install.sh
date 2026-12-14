@@ -56,37 +56,30 @@ echo "[2/8] Linux detected."
 # Check Node.js
 #========================================
 
-echo "[3/8] Checking Node.js..."
+echo "[3/8] Checking system Node.js..."
 
 REQUIRED_NODE_MAJOR=20
 
-if command -v node >/dev/null 2>&1; then
-    NODE_VERSION=$(node -v)
-    NODE_MAJOR=$(node -p "process.versions.node.split('.')[0]")
+if [ -x /usr/bin/node ]; then
+    NODE_VERSION=$(/usr/bin/node -v)
+    NODE_MAJOR=$(/usr/bin/node -p "process.versions.node.split('.')[0]")
 
-    echo "Node.js detected: $NODE_VERSION"
-
-    if [ "$NODE_MAJOR" -lt "$REQUIRED_NODE_MAJOR" ]; then
-        echo "Node.js $NODE_VERSION is too old."
-        echo "Node.js $REQUIRED_NODE_MAJOR+ is required."
-        echo "Installing newer Node.js..."
-
-        curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-        sudo apt-get install -y nodejs
-
-        NODE_VERSION=$(node -v)
-        echo "Node.js updated to: $NODE_VERSION"
-    fi
+    echo "System Node.js detected: $NODE_VERSION"
 else
-    echo "Node.js is not installed."
-    echo "Installing Node.js..."
+    NODE_MAJOR=0
+fi
+
+if [ "$NODE_MAJOR" -lt "$REQUIRED_NODE_MAJOR" ]; then
+    echo "Installing system Node.js..."
 
     curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
     sudo apt-get install -y nodejs
-
-    NODE_VERSION=$(node -v)
-    echo "Node.js installed: $NODE_VERSION"
 fi
+
+NODE_BIN="/usr/bin/node"
+
+echo "Using Node.js: $NODE_BIN"
+"$NODE_BIN" --version
 
 
 
@@ -180,7 +173,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=$INSTALL_DIR
-EnvironmentFile=$CONFIG_FILE
+EnvironmentFile=-$CONFIG_FILE
 ExecStart=/usr/bin/node $INSTALL_DIR/dist/main.js
 Restart=always
 RestartSec=5
@@ -239,5 +232,3 @@ echo "Useful commands:"
 echo " sudo systemctl status $SERVICE_NAME"
 echo " sudo systemctl restart $SERVICE_NAME"
 echo " sudo journalctl -u $SERVICE_NAME -f"
-
-

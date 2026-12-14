@@ -152,7 +152,7 @@ export default function AlertThresholdSettings({ serverId }: Props) {
     setSuccess("");
   }
 
-  
+
   function validate(): string | null {
     if (!settings) {
       return "Alert settings have not loaded.";
@@ -313,16 +313,6 @@ export default function AlertThresholdSettings({ serverId }: Props) {
         </div>
       )}
 
-      {success && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-sm text-emerald-600"
-        >
-          <CheckCircle2 size={17} />
-          {success}
-        </div>
-      )}
-
       <div className="space-y-4">
         <ThresholdPair
           title="CPU usage"
@@ -412,6 +402,18 @@ export default function AlertThresholdSettings({ serverId }: Props) {
             : "Your settings are up to date."}
         </p>
 
+
+        {success && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-sm text-emerald-600"
+          >
+            <CheckCircle2 size={17} />
+            {success}
+          </div>
+        )}
+
+
         <button
           type="button"
           onClick={() => void handleSave()}
@@ -425,6 +427,10 @@ export default function AlertThresholdSettings({ serverId }: Props) {
           )}
           {saving ? "Saving..." : "Save changes"}
         </button>
+
+
+
+
       </div>
     </section>
   );

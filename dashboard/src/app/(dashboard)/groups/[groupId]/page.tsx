@@ -14,16 +14,6 @@ import GroupServersPanel from "@/components/groups/details/GroupServersPanel";
 import AddServerPanel from "@/components/groups/details/AddServerPanel";
 import type { GroupServer } from "@/components/groups/details/GroupServerRow";
 
-// interface ServersResponse {
-//   success: boolean;
-//   servers?: GroupServer[];
-//   groupServers?: GroupServer[];
-// }
-
-// interface AvailableServersResponse {
-//   success: boolean;
-//   servers?: GroupServer[];
-// }
 
 export default function GroupDetailsPage() {
   const { groupId } = useParams<{ groupId: string }>();
@@ -142,7 +132,7 @@ const loadDetails = useCallback(async () => {
 
     try {
 
-        
+
         await saveGroupDetails(groupId, name, settings);
 
       setSuccess("Group settings saved.");

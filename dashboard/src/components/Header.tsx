@@ -45,7 +45,7 @@ export function Header({ isLoggedIn }: HeaderProps) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [loading, setLoading] = useState(false);
-  
+
 
 useEffect(() => {
   const savedTheme = localStorage.getItem("theme");
@@ -81,7 +81,7 @@ function toggleTheme() {
 
     router.replace("/");
     router.refresh();
-    
+
   } catch (error) {
     console.error("Logout failed:", error);
   } finally{
@@ -188,7 +188,7 @@ function toggleTheme() {
                 <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--accent)]" />
               </Link>
 
-
+              {/* ===================== User icon ======================================= */}
               <div className="relative">
                 <button
                   type="button"
@@ -199,7 +199,7 @@ function toggleTheme() {
                 >
                   <User size={17} />
                 </button>
-              
+
                 {accountMenuOpen && (
                   <>
                     <button
@@ -208,7 +208,7 @@ function toggleTheme() {
                       className="fixed inset-0 z-40 cursor-default"
                       onClick={() => setAccountMenuOpen(false)}
                     />
-              
+
                     <div className="absolute right-0 top-12 z-50 w-60 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-xl">
                       <div className="border-b border-[var(--border)] px-3 py-2">
                         <p className="text-sm font-semibold text-[var(--text-primary)]">
@@ -218,7 +218,7 @@ function toggleTheme() {
                           Manage your preferences
                         </p>
                       </div>
-              
+
                       <Link
                         href="/settings"
                         onClick={() => setAccountMenuOpen(false)}
@@ -227,7 +227,16 @@ function toggleTheme() {
                         <User size={16} />
                         Profile & settings
                       </Link>
-              
+
+                      <Link
+                       href="/settings/notifications"
+                       onClick={() => setAccountMenuOpen(false)}
+                       className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--surface-2)]"
+                      >
+                        <Bell size={16}/>
+                        Notification preferences
+                      </Link>
+
                       <button
                         type="button"
                         onClick={toggleTheme}
@@ -237,14 +246,14 @@ function toggleTheme() {
                           {isDarkMode ? <Moon size={16} /> : <Sun size={16} />}
                           Appearance
                         </span>
-              
+
                         <span className="text-xs text-[var(--text-secondary)]">
                           {isDarkMode ? "Dark" : "Light"}
                         </span>
                       </button>
-              
+
                       <div className="my-1 border-t border-[var(--border)]" />
-              
+
                       <button
                         type="button"
                         onClick={handleLogout}

@@ -91,10 +91,10 @@ const latestMetric = liveMetrics
   return (
     <div className="space-y-6">
 
-     
+
       <ServerCard server={liveServer} latestMetric={latestMetric} />
 
-      
+      <h1>Group Name</h1>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ServicesCard services={currentServices} />
 
@@ -166,8 +166,8 @@ const latestMetric = liveMetrics
           )}
         </h2> */}
         <MetricsCharts
-            serverId = {server.id} 
-            metrics={metrics}       
+            serverId = {server.id}
+            metrics={metrics}
         />
         {/* <MetricsCharts metrics={combinedMetrics} /> */}
       </div>

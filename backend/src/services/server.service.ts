@@ -176,26 +176,29 @@ export async function getAllServers(
 
 
 export async function getServerById(serverId: string, userId: string){
-    // const result = await pool.query(
-    //     `SELECT * FROM servers WHERE id = $1 AND user_id = $2`, [serverId, userId]
-    // )
+
 
     const result = await pool.query(
       `SELECT
-       id,
-       hostname,
-       ip_address,
-       os_name,
-       display_name,
-       agent_version,
-       status,
-       last_seen,
-       created_at,
-       updated_at
-       FROM servers WHERE id = $1
-         AND user_id = $2
+         s.id,
+         s.hostname,
+         s.ip_address,
+         s.os_name,
+         s.display_name,
+         s.agent_version,
+         s.status,
+         s.last_seen,
+         s.group_id,
+         sg.name AS group_name
+        FROM servers s
+        LEFT JOIN server_groups sg
+          ON sg.id = s.group_id
+        WHERE s.id = $1
+        AND s.user_id = $2
       `, [serverId, userId]
-    )
+    );
+
+
 
     return result.rows[0] ?? null;
 }
@@ -490,7 +493,7 @@ export async function decommissionServer( serverId: string, userId: string): Pro
     // 4. Commit both operations
     await client.query("COMMIT");
 
-    return true; 
+    return true;
 
 
 
@@ -606,7 +609,7 @@ export async function updateServerGeneralSettings(
         WHERE id = $5
         AND user_id = $6
         AND lifecycle_status = 'active'
-      RETURNING 
+      RETURNING
            id,
            hostname,
            display_name,
@@ -666,18 +669,18 @@ export async function updateServerGeneralSettings(
          if (changes.length > 0) {
            const oldValue: Record<string, unknown> = {};
            const newValue: Record<string, unknown> = {};
-     
+
            for (const change of changes) {
              oldValue[change.field] = change.oldValue;
              newValue[change.field] = change.newValue;
            }
-     
+
            const action =
              changes.length === 1 &&
              changes[0].field === "display_name"
                ? "SERVER_RENAMED"
                : "SERVER_METADATA_UPDATED";
-     
+
            await createServerConfigurationHistory(client, {
              serverId,
              serverName:
